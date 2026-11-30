@@ -31,3 +31,7 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Runtime
+logs/
+TTrack.API/wwwroot/

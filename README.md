@@ -8,4 +8,14 @@ Personal money tracker. Accounts and wallets (cash, bank, eSewa, Khalti, cards),
 - Project reference (read first): [CLAUDE.md](CLAUDE.md)
 - All docs: [docs/README.md](docs/README.md)
 
-Status: planning. No code yet.
+Status: **Phase 0 built** — sign-in, household with invite codes, members and settings, AD/BS dates. Accounts and transactions come next (Phase 1).
+
+```powershell
+cd TTrack.API; dotnet run
+```
+
+```powershell
+cd TTrack.Frontend; npm install; npm run dev
+```
+
+Then open http://localhost:5173. The first person to register creates the household.

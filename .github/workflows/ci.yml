@@ -1,0 +1,70 @@
+# CI for every pull request into the four long-lived branches (docs/operations/BRANCHING.md).
+# Free on GitHub Actions for this private repo. Deploys are NOT done here — they run on the home PC with
+# scripts/deploy.ps1 (docs/operations/DEPLOYMENT.md).
+name: CI
+
+on:
+  pull_request:
+    branches: [feature/integration, develop, staging, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (build + xUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Throwaway container that lives only for this job; not a real secret.
+          MSSQL_SA_PASSWORD: TTrack_ci_Pass1!
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'TTrack_ci_Pass1!' -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    env:
+      TTRACK_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=TTrack_ci_Pass1!;TrustServerCertificate=True"
+      DOTNET_NOLOGO: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore TTrack.slnx
+      - run: dotnet build TTrack.slnx --no-restore -c Release -warnaserror
+      - run: dotnet test TTrack.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+      - name: Migrations have no pending model changes
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.*
+          dotnet ef migrations has-pending-model-changes -p TTrack.API -s TTrack.API --no-build --configuration Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (type-check + Vitest + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: TTrack.Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: TTrack.Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:run
+      - run: npx vite build
