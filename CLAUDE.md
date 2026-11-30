@@ -93,7 +93,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 0 — Foundation: built (2026-11-30), on `feature/integration`.** Two exit criteria left, both owner steps: CI's first green run (on the PR) and the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 1 — Accounts & Transactions**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-0--foundation).
+**Phase 0 — Foundation: built (2026-11-30), on `develop` (PR #1, CI green) with Round 2 review fixes following.** One exit criterion left, an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 1 — Accounts & Transactions**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-0--foundation).
 
 ## Module status tracking
 

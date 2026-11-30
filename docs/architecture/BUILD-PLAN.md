@@ -51,7 +51,7 @@ Phases 0 → 1 → 2 are strictly in order. After Phase 2, phases 3, 4, 5, 6 are
 
 **Goal:** an empty app I can sign into, built, tested and documented the way every later phase will be.
 
-**Status (2026-11-30): built on `feature/platform-foundation`, merged into `feature/integration`.** 51 backend + 16 frontend tests green locally; walked through in a browser (register owner → invite → member joins → member sees read-only settings → phone width). Open: CI's first run (needs the PR) and the home-PC install over Tailscale ([HOME-SETUP.md](../operations/HOME-SETUP.md)) — both are the owner's next steps.
+**Status (2026-11-30): built on `feature/platform-foundation`, merged into `feature/integration`.** 51 backend + 16 frontend tests green locally; walked through in a browser (register owner → invite → member joins → member sees read-only settings → phone width). CI green on PR #1 (merged to develop); Round 2 FULL review found 14 issues, all fixed. Open: the home-PC install over Tailscale ([HOME-SETUP.md](../operations/HOME-SETUP.md)) — the owner's next step.
 
 Changes from the plan while building:
 - **No CORS.** The Vite dev server proxies `/api` to the API, and in production the API serves the built app from `wwwroot` — same origin both ways, so the refresh cookie stays `SameSite=Strict`.
@@ -74,7 +74,7 @@ Scope:
 - Docs: everything in [docs/README.md](../README.md) exists (this commit).
 
 Exit criteria:
-- [ ] `dotnet test` and `npm run test:run` green **in CI** — green locally (51 + 16); CI runs on the first PR.
+- [x] `dotnet test` and `npm run test:run` green **in CI** — PR #1 (2026-11-30), both jobs green. After the Round 2 review fixes: 59 + 20 locally.
 - [x] I can register, sign in, refresh, sign out. Token expiry handled without losing the page (one shared refresh, request retried once — `client.spec.ts`).
 - [x] A second family member can join with an invite code; a third person without a code cannot register.
 - [x] Tests prove: household A can't read household B's rows (`HouseholdIsolationTests`); member X can't see member Y's Private rows, even as Owner (`VisibilityFilterTests`, DB layer — API-level test arrives with Accounts in Phase 1).
