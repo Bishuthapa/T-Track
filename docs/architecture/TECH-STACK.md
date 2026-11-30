@@ -2,14 +2,14 @@
 
 > **Purpose:** every runtime, framework and package T-Track uses, pinned to the **same versions BISage runs** (BISage `docs/architecture/TECH-STACK.md`, verified 2026-11-02). When BISage bumps, check here.
 >
-> **Last verified:** 2026-11-25 (copied from BISage; not yet installed).
+> **Last verified:** 2026-11-30 — Phase 0 installed, at the versions listed: all of §2 **except** Hangfire, Newtonsoft.Json, ClosedXML, QuestPDF, MailKit, Fido2 and Anthropic (EF Core *Design* replaces *Tools* — the CLI is the global `dotnet-ef` tool); all of §3; all of §4 **except** chart.js, dompurify, Playwright and Capacitor. Those arrive with the phase that needs them. Resolved npm versions: vue 3.5.46, vue-router 5.6.0, vite 8.4.0, vitest 5.1.2, jsdom 30.1.3. Previously 2026-11-25 (copied from BISage).
 
 ## 1. Runtimes
 
 | Component | Version | Notes |
 |---|---|---|
 | .NET SDK / target | net10.0 | Same as BISage.API |
-| Node.js | 24.x LTS | Add `"engines": { "node": ">=24" }` (BISage lacks this — don't copy the gap) |
+| Node.js | 24.x LTS, **≥ 24.15** | `"engines": { "node": ">=24" }` is set in `TTrack.Frontend/package.json`. jsdom 30's dependencies want ≥ 24.15 (warning only); this PC has 24.12 — update (HOME-SETUP step 1). BISage runs 24.22. |
 | SQL Server | 2022 **Express** (free) on my PC; LocalDB for tests | Same engine as BISage. Zero-budget hosting — see DEPLOYMENT.md |
 | Tailscale | free plan | Private access for family phones/laptops |
 | CI | GitHub Actions | Owner decision Q3 |
@@ -32,8 +32,10 @@
 | ClosedXML | 0.105.1 | Excel import/export (Phase 6) |
 | QuestPDF | 2026.9.1 | PDF reports (Phase 6) — Community licence fine for personal use |
 | MailKit | 4.18.2 | Bill reminders by email (Phase 4, optional) |
-| FluentValidation | latest 12.x (pin exact at install) | Request validation — owner decision Q4 (BISage hand-rolls; T-Track doesn't) |
-| Microsoft.Extensions.Hosting.WindowsServices | 10.0.14 | Run the API as a Windows service on the home PC |
+| FluentValidation.DependencyInjectionExtensions | 12.1.1 *(installed)* | Request validation — owner decision Q4 (BISage hand-rolls; T-Track doesn't). Run by `Platform/Errors/ValidationFilter.cs`. |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.14 *(installed)* | Run the API as a Windows service on the home PC |
+| Microsoft.EntityFrameworkCore.Design | 10.0.14 *(installed)* | `dotnet ef` design-time support |
+| System.Security.Cryptography.Pkcs | 10.0.14 *(installed, explicit security pin)* | Overrides the vulnerable transitive 9.0.11 (NU1902/NU1903) — same pin as BISage |
 | Fido2 | 4.0.0 | 2FA / passkeys (Phase 8) |
 | Anthropic | 13.3.0 exact pin | "Ask T-Track" (Later) |
 

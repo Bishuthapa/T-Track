@@ -51,27 +51,35 @@ Phases 0 → 1 → 2 are strictly in order. After Phase 2, phases 3, 4, 5, 6 are
 
 **Goal:** an empty app I can sign into, built, tested and documented the way every later phase will be.
 
+**Status (2026-11-30): built on `feature/platform-foundation`, merged into `feature/integration`.** 51 backend + 16 frontend tests green locally; walked through in a browser (register owner → invite → member joins → member sees read-only settings → phone width). Open: CI's first run (needs the PR) and the home-PC install over Tailscale ([HOME-SETUP.md](../operations/HOME-SETUP.md)) — both are the owner's next steps.
+
+Changes from the plan while building:
+- **No CORS.** The Vite dev server proxies `/api` to the API, and in production the API serves the built app from `wwwroot` — same origin both ways, so the refresh cookie stays `SameSite=Strict`.
+- **`TTrack.NepaliCalendar` is new code, not a port.** BISage's converter belongs to the employer's codebase; T-Track has its own (day count from the anchor BS 2000-01-01 = AD 1943-04-13) and reuses only the public month-length table.
+- **Invite codes are not "burned" after 5 wrong tries** (a wrong code can't be tied to one invite). Brute force is stopped by the auth rate limit (10/min/IP) and the 31⁸ ≈ 850 billion code space instead.
+- **The Shared/Private filter is proven on a test-only entity** at the database layer (`VisibilityFilterTests`), because no real Shared/Private table exists until Accounts (Phase 1). Phase 1 adds the API-level 404 test for another member's Private account.
+
 Scope:
 - `TTrack.slnx` with `TTrack.API`, `TTrack.API.Tests`, `TTrack.NepaliCalendar`; `TTrack.Frontend` Vite app.
-- API skeleton: Serilog, OpenAPI + Scalar (`/scalar/v1`), global exception handler returning ProblemDetails, health check `/health`, CORS for the dev frontend.
+- API skeleton: Serilog, OpenAPI + Scalar (`/scalar/v1`), global exception handler returning ProblemDetails, health check `/health`, same-origin frontend (Vite proxy in dev, `wwwroot` in prod).
 - `AppDbContext` (EF Core, SQL Server), first migration `InitialCreate` with Identity tables + `UserSettings`.
 - Auth: ASP.NET Core Identity + JWT access token (15 min) + rotating refresh token (HTTP-only cookie). Register, sign in, sign out, change password. (2FA later — reuse BISage's Fido2/TOTP approach.)
 - **Household:** first registration creates the household (Owner); invite codes let family members join; members screen; household settings vs personal settings. See [AUTH-AND-SETTINGS.md](../modules/AUTH-AND-SETTINGS.md).
 - `ICurrentMember` service: the only way code gets `UserId`, `HouseholdId`, `Role`. Base entity `HouseholdEntity` + EF global query filters (household + soft delete) and the **visibility filter** helper used by Account/Loan/Goal/Transaction.
 - FluentValidation wired into the pipeline; errors returned as ProblemDetails `errors` keyed by camelCase field.
 - Frontend shell: PrimeVue 4 (Aura theme, MIT line), router with auth guard, Pinia `auth` store, axios client with one-shared-refresh, layout (sidebar + top bar), sign-in page, empty dashboard. Dark mode toggle.
-- Port `BISage.NepaliCalendar` → `TTrack.NepaliCalendar`; a `DualDate` display component on the frontend.
+- `TTrack.NepaliCalendar` (own code, public BS month table); a `DualDate` display component on the frontend.
 - CI: GitHub Actions — build + test API, `vue-tsc` + Vitest + `vite build` frontend, on every PR.
 - Home hosting dry run: API as a Windows service on SQL Server Express, frontend served from `wwwroot`, reachable from one phone over Tailscale.
 - Docs: everything in [docs/README.md](../README.md) exists (this commit).
 
 Exit criteria:
-- [ ] `dotnet test` and `npm run test:run` green in CI.
-- [ ] I can register, sign in, refresh, sign out. Token expiry handled without losing the page.
-- [ ] A second family member can join with an invite code; a third person without a code cannot register.
-- [ ] Tests prove: household A can't read household B's rows; member X can't read member Y's Private account (404), even as Owner.
-- [ ] App opens on a phone over Tailscale.
-- [ ] Scalar UI lists the auth endpoints.
+- [ ] `dotnet test` and `npm run test:run` green **in CI** — green locally (51 + 16); CI runs on the first PR.
+- [x] I can register, sign in, refresh, sign out. Token expiry handled without losing the page (one shared refresh, request retried once — `client.spec.ts`).
+- [x] A second family member can join with an invite code; a third person without a code cannot register.
+- [x] Tests prove: household A can't read household B's rows (`HouseholdIsolationTests`); member X can't see member Y's Private rows, even as Owner (`VisibilityFilterTests`, DB layer — API-level test arrives with Accounts in Phase 1).
+- [ ] App opens on a phone over Tailscale — waiting on the home-PC install ([HOME-SETUP.md](../operations/HOME-SETUP.md)).
+- [x] Scalar UI lists the auth endpoints (`/scalar/v1`, 13 paths).
 
 ---
 
