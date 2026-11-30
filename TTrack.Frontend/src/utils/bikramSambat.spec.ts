@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { formatBs, toAd, toBs } from './bikramSambat'
+import { formatBs, localYmd, toAd, toBs } from './bikramSambat'
 
 describe('bikramSambat', () => {
   it.each([
@@ -24,6 +24,19 @@ describe('bikramSambat', () => {
 
   it('takes a Date as its local calendar day, not UTC', () => {
     expect(toBs(new Date(2025, 3, 14, 23, 30))).toEqual({ year: 2082, month: 1, day: 1 })
+  })
+
+  it('uses the LOCAL day of a timestamp, not its UTC day (review finding)', () => {
+    // A local-time timestamp late in the evening stays on that day in every time zone…
+    expect(toBs('2025-04-14T23:30:00')).toEqual({ year: 2082, month: 1, day: 1 })
+    // …and a UTC timestamp lands on whatever day it is here (20:00Z = next day in Kathmandu, same day in UTC).
+    const ts = '2025-04-13T20:00:00Z'
+    expect(toBs(ts)).toEqual(toBs(new Date(ts)))
+    expect(localYmd(ts)).toEqual([new Date(ts).getFullYear(), new Date(ts).getMonth() + 1, new Date(ts).getDate()])
+  })
+
+  it('keeps a plain date as written', () => {
+    expect(localYmd('2025-04-14')).toEqual([2025, 4, 14])
   })
 
   it('returns null outside the table instead of guessing', () => {

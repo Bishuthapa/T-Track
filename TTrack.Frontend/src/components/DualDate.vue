@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatBs, toBs } from '@/utils/bikramSambat'
+import { formatBs, localYmd, toBs } from '@/utils/bikramSambat'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CalendarDisplay } from '@/api/types'
 
 /** A date shown in AD, BS, or both, per the person's preference (UI-UX-GUIDE principle 3). Display only. */
 const props = defineProps<{
-  /** ISO date "YYYY-MM-DD" (or a full ISO timestamp — only the date part is used) or a Date. */
+  /** Plain date "YYYY-MM-DD" (shown as written), ISO timestamp (shown as its local day) or Date. */
   date: string | Date
   /** Override the person's preference. */
   display?: CalendarDisplay
@@ -18,8 +18,8 @@ const prefs = usePreferencesStore()
 const mode = computed(() => props.display ?? prefs.settings.calendarDisplay)
 
 const adText = computed(() => {
-  const d = typeof props.date === 'string' ? new Date(`${props.date.slice(0, 10)}T00:00:00`) : props.date
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const [y, m, d] = localYmd(props.date)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 })
 
 const bsText = computed(() => {

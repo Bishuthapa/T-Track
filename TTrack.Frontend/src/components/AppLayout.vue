@@ -31,10 +31,7 @@ const soon = [
   { label: 'Loans & Goals', icon: 'pi pi-flag', phase: 5 },
 ]
 
-const isDark = computed(() =>
-  prefs.settings.theme === 'Dark' ||
-  (prefs.settings.theme === 'System' && document.documentElement.classList.contains('app-dark')),
-)
+const isDark = computed(() => prefs.isDark) // reactive, follows the OS when the theme is "System"
 
 async function toggleTheme() {
   const theme = isDark.value ? 'Light' : 'Dark'

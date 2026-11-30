@@ -33,13 +33,27 @@ function sum(xs: number[]): number {
   return xs.reduce((a, b) => a + b, 0)
 }
 
-/** "2026-11-30" (or a Date, taken as its local calendar date) -> BS date; null outside the table. */
+const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * The calendar day a value falls on for the person looking at it.
+ * - A plain date "2026-11-30" (transaction dates, CONVENTIONS Rule 6) is that day, as written.
+ * - A timestamp "2026-11-30T20:00:00Z" (joinedAt, createdAt) or a Date is converted to local time first —
+ *   20:00 UTC is already 1 Dec in Kathmandu. Taking the first 10 characters would show the UTC day.
+ */
+export function localYmd(value: string | Date): [number, number, number] {
+  if (typeof value === 'string' && PLAIN_DATE.test(value)) {
+    const [y, m, d] = value.split('-').map(Number)
+    return [y!, m!, d!]
+  }
+  const date = typeof value === 'string' ? new Date(value) : value
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+}
+
+/** AD day (plain date, timestamp or Date — see localYmd) -> BS date; null outside the table. */
 export function toBs(ad: string | Date): BsDate | null {
-  const [y, m, d] =
-    typeof ad === 'string'
-      ? ad.slice(0, 10).split('-').map(Number)
-      : [ad.getFullYear(), ad.getMonth() + 1, ad.getDate()]
-  let remaining = dayNumber(y!, m!, d!) - anchorDay
+  const [y, m, d] = localYmd(ad)
+  let remaining = dayNumber(y, m, d) - anchorDay
   if (remaining < 0) return null
 
   for (let year = firstYear; year <= lastYear; year++) {

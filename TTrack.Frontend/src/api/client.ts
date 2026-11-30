@@ -1,4 +1,4 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { AuthResponse } from './types'
 
 declare module 'axios' {
@@ -31,6 +31,7 @@ export function setSession(auth: AuthResponse | null): void {
 }
 
 let inFlight: Promise<AuthResponse | null> | null = null
+const RETRY_AFTER_ROTATION_MS = 300
 
 /**
  * Exchange the refresh cookie for a new access token. However many requests fail with 401 at once, only ONE
@@ -38,8 +39,14 @@ let inFlight: Promise<AuthResponse | null> | null = null
  * and sign the user out everywhere).
  */
 export function refreshSession(): Promise<AuthResponse | null> {
-  inFlight ??= api
-    .post<AuthResponse>('/auth/refresh', null, { skipAuthRefresh: true })
+  const attempt = () => api.post<AuthResponse>('/auth/refresh', null, { skipAuthRefresh: true })
+  inFlight ??= attempt()
+    // 409 = another tab refreshed with the same cookie a moment ago; the browser now holds the new cookie. Retry once.
+    .catch(async (e: unknown) => {
+      if (!isAxiosError(e) || e.response?.status !== 409) throw e
+      await new Promise((r) => setTimeout(r, RETRY_AFTER_ROTATION_MS))
+      return attempt()
+    })
     .then((r) => {
       setSession(r.data)
       return r.data
@@ -61,7 +68,10 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config
-  if (error.response?.status !== 401 || !config || config.skipAuthRefresh || config._retried) throw error
+  // 401: the access token expired. 403: the person's role may have changed since the token was issued (the server
+  // reads it from the database) — a refresh brings the screen's role up to date, then the request is tried once more.
+  const status = error.response?.status
+  if ((status !== 401 && status !== 403) || !config || config.skipAuthRefresh || config._retried) throw error
 
   const session = await refreshSession()
   if (!session) throw error

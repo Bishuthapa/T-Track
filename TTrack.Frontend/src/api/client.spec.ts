@@ -15,7 +15,10 @@ function reply(config: InternalAxiosRequestConfig, status: number, data: unknown
   return Promise.resolve(response)
 }
 
-/** A fake server: /auth/refresh returns `refreshResult`; other calls succeed only with the newest token. */
+/**
+ * A fake server: /auth/refresh returns `refreshResult`; other calls succeed only with the newest token.
+ * With a stale token it answers 401 — or 403 for /owner-only, as the real API does when a role changed.
+ */
 function fakeServer(refreshResult: () => number) {
   let refreshCalls = 0
   const seenAuth: string[] = []
@@ -28,7 +31,8 @@ function fakeServer(refreshResult: () => number) {
     }
     const auth = AxiosHeaders.from(config.headers).get('Authorization') as string | undefined
     seenAuth.push(auth ?? '')
-    return auth === 'Bearer fresh' ? reply(config, 200, { ok: config.url }) : reply(config, 401)
+    if (auth === 'Bearer fresh') return reply(config, 200, { ok: config.url })
+    return reply(config, config.url === '/owner-only' ? 403 : 401)
   }
   return { adapter, refreshCalls: () => refreshCalls, seenAuth }
 }
@@ -80,6 +84,31 @@ describe('api client', () => {
     api.defaults.adapter = server.adapter
     await expect(api.post('/auth/login', {}, { skipAuthRefresh: true })).rejects.toBeTruthy()
     expect(server.refreshCalls()).toBe(0)
+  })
+
+  it('on 403 refreshes once (picking up a changed role) and retries (review finding)', async () => {
+    const server = fakeServer(() => 200)
+    api.defaults.adapter = server.adapter
+    const listener = vi.fn()
+    const stop = onSessionChange(listener)
+
+    const result = await api.get('/owner-only')
+
+    expect(result.data.ok).toBe('/owner-only')
+    expect(server.refreshCalls()).toBe(1)
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ accessToken: 'fresh' }))
+    stop()
+  })
+
+  it('a 409 from refresh (another tab just rotated the cookie) is retried once, not treated as signed out', async () => {
+    const answers = [409, 200]
+    const server = fakeServer(() => answers.shift() ?? 200)
+    api.defaults.adapter = server.adapter
+
+    const auth = await refreshSession()
+
+    expect(auth?.accessToken).toBe('fresh')
+    expect(server.refreshCalls()).toBe(2)
   })
 
   it('refreshSession() shares one in-flight call', async () => {
