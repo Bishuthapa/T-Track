@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using TTrack.API.Platform.Errors;
 
 namespace TTrack.API.Platform.Auth;
 
@@ -34,8 +35,9 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
         {
             return WithCookie(await auth.RefreshAsync(Request.Cookies[RefreshCookie], ct));
         }
-        catch
+        catch (UnauthorizedException)
         {
+            // Only a refused session clears the cookie. A database hiccup (500) must not sign this device out.
             ClearCookie();
             throw;
         }
@@ -79,4 +81,22 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
 public static class RateLimits
 {
     public const string Auth = "auth";
+
+    /// <summary>
+    /// Who a request counts against. Normally the client IP (after X-Forwarded-For is applied). But when the request
+    /// reaches the API from loopback — i.e. through `tailscale serve` without a forwarded client address — every family
+    /// member would share 127.0.0.1 and one bucket, so use the tailnet identity Tailscale adds instead. Only trusted
+    /// from loopback: nobody on the network can set it.
+    /// </summary>
+    public static string PartitionKey(HttpContext http)
+    {
+        var ip = http.Connection.RemoteIpAddress;
+        if (ip is not null && System.Net.IPAddress.IsLoopback(ip)
+            && http.Request.Headers.TryGetValue("Tailscale-User-Login", out var login)
+            && !string.IsNullOrWhiteSpace(login))
+        {
+            return $"tailscale:{login}";
+        }
+        return ip?.ToString() ?? "unknown";
+    }
 }

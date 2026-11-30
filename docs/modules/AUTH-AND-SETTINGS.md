@@ -42,8 +42,18 @@ Sign in · Register (with invite code field) · Settings: Profile, My preference
 - Every endpoint needs sign-in by default (authorization fallback policy); public ones (`/auth/*`, `/health`, the app's static files) opt out explicitly.
 - Passwords: at least 8 characters, 4 different characters; no forced symbols or capitals (a short sentence is fine).
 
+- **Refresh rotation is one atomic statement** (Round 2 review): the old token is marked revoked *and* given its successor in the same `UPDATE … WHERE RevokedAt IS NULL`. Only one request can win.
+  - A token rotated **less than 10 s ago** (it has a successor) answers **409 "retry"**: no new token, nothing revoked, cookie kept. The browser retries once 300 ms later with the cookie the winning tab just set. This is the two-tabs-at-once case.
+  - A rotated token that comes back **later**, or any token revoked by sign-out / password change / reuse, is treated as theft: the whole session family is revoked (401).
+  - Only a refused session (401) clears the cookie; a server error never signs the device out.
+- **Invite codes are claimed with one conditional `UPDATE … WHERE UsedByUserId IS NULL`** (Round 2 review): two people with the same code at once → exactly one joins.
+- **Registering while signed in → 409** ("sign out first").
+- **Expired refresh tokens are deleted** at that person's next sign-in or refresh. Revoked-but-unexpired rows are kept so a replay can still be recognised.
+- **Rate-limit key:** the client IP; for requests arriving from loopback through `tailscale serve`, the `Tailscale-User-Login` header instead (one bucket per family member, not one for everyone). That header is only trusted from loopback.
+- **The screen's role follows the server:** a 403 triggers one session refresh (new role) and one retry; the tab re-reads `/me` whenever it comes back into view (picks up promotions).
+- **Session lost mid-use** (expired, deactivated, signed out elsewhere) → straight to the sign-in page, then back to the same screen after signing in.
+
 ## Known limits
-- Two browser tabs refreshing at the very same moment with the same cookie can trip reuse detection and sign that person out. Rare (refresh happens only on first load and every 15 min); revisit if it shows up.
 - `GET /api/v1/<unknown>` returns 401, not 404, for anonymous callers (the sign-in-by-default policy also covers requests that match no route). Harmless — it never returns the app's HTML (`HostingTests`).
 
 ## Tests

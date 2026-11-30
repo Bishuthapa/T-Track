@@ -71,9 +71,10 @@ public sealed class BikramSambatTests
 
     private static string Normalize(string json) => string.Concat(json.Where(c => !char.IsWhiteSpace(c)));
 
-    private static string RepoRoot()
+    /// <summary>Found from this source file's own path, so it works wherever the build output lands (--artifacts-path, CI).</summary>
+    private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "")
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        var dir = new DirectoryInfo(Path.GetDirectoryName(thisFile)!);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "TTrack.slnx"))) dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("Repo root (TTrack.slnx) not found.");
     }

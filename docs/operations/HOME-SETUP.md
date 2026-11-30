@@ -40,6 +40,8 @@ tailscale serve --bg --https=8443 http://localhost:8081
 ```
 
 - [ ] On a phone with Tailscale on: open `https://<pc-name>.<tailnet>.ts.net:8443` → T-Track sign-in page. **This is the last Phase 0 exit criterion.**
+- [ ] Logs land in `C:\TTrack\staging\app\logs\ttrack-<date>.log` (the service switches its working folder to the app folder on start). If that folder stays empty, tell Claude.
+- [ ] Sign in from two phones at once. Each person has their own sign-in rate limit (the API reads Tailscale's `Tailscale-User-Login` header for requests coming through `tailscale serve`). If someone gets "Too many attempts" after a couple of tries, tell Claude.
 
 When staging looks right, production is the same with `-Tier prod` (port 8080, served on https 443):
 

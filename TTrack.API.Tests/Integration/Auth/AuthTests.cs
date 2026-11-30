@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using TTrack.API.Platform.Auth;
 using TTrack.API.Platform.Household.Entities;
 using TTrack.API.Tests.Infrastructure;
@@ -172,7 +174,8 @@ public sealed class AuthTests(ApiFixture fx) : IAsyncLifetime
 
         (await me.Client.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.OK); // rotates
 
-        // Attacker replays the old token.
+        // Attacker replays the old token later (outside the parallel-tab grace window).
+        fx.Clock.Advance(TimeSpan.FromSeconds(11));
         var attacker = fx.Factory.NewClient();
         (await PostWithCookie(attacker, stolen)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
@@ -234,6 +237,84 @@ public sealed class AuthTests(ApiFixture fx) : IAsyncLifetime
 
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(AuthController.RefreshCookie));
         cookie.ToLowerInvariant().Should().Contain("httponly").And.Contain("secure").And.Contain("samesite=strict").And.Contain("path=/api/v1/auth");
+    }
+
+    [Fact]
+    public async Task A_token_replayed_seconds_after_rotation_gets_retry_and_the_session_survives()
+    {
+        // Two tabs, same cookie: tab A rotates, tab B's request with the old cookie arrives a moment later.
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var old = me.RefreshToken;
+        (await me.Client.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var late = await PostWithCookie(fx.Factory.NewClient(), old);
+
+        late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        late.Headers.TryGetValues("Set-Cookie", out _).Should().BeFalse("a retry must not clear the shared cookie");
+        (await me.Client.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Parallel_refreshes_with_one_token_rotate_it_exactly_once()
+    {
+        // Review finding: rotation used to be read-then-write, so racing requests could each mint a new session.
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var token = me.RefreshToken;
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => PostWithCookie(fx.Factory.NewClient(), token)));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        responses.Where(r => r.StatusCode != HttpStatusCode.OK).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Conflict);
+
+        // The winner's new token is valid: nothing was revoked by the losers.
+        var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+        var newToken = winner.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(AuthController.RefreshCookie))
+            .Split(';')[0].Split('=', 2)[1];
+        (await PostWithCookie(fx.Factory.NewClient(), newToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task One_invite_code_used_by_several_people_at_once_admits_exactly_one()
+    {
+        // Review finding: the invite used to be claimed with read-then-write.
+        var owner = await Family.RegisterAsync(fx.Factory, "owner@example.com", "Owner");
+        var code = await Family.InviteAsync(owner);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(i =>
+            fx.Factory.NewClient().PostAsJsonAsync("/api/v1/auth/register",
+                new RegisterRequest($"relative{i}@example.com", Family.Password, $"Relative {i}", code, null), Family.Json)));
+
+        responses.Count(r => r.IsSuccessStatusCode).Should().Be(1);
+        var household = await owner.Client.GetFromJsonAsync<TTrack.API.Platform.Household.HouseholdDto>("/api/v1/household", Family.Json);
+        household!.Members.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Registering_while_signed_in_is_refused_not_a_server_error()
+    {
+        // Review finding: a bearer token on /register made the household write-guard throw (500).
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var code = await Family.InviteAsync(me);
+
+        var response = await me.Client.PostAsJsonAsync("/api/v1/auth/register",
+            new RegisterRequest("other@example.com", Family.Password, "Other", code, null), Family.Json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Expired_refresh_tokens_are_cleaned_up_at_the_next_sign_in()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        await me.Client.PostAsync("/api/v1/auth/refresh", null); // two rows now: rotated + live
+        fx.Clock.Advance(TimeSpan.FromDays(15)); // both past their 14-day expiry
+
+        (await fx.Factory.NewClient().PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("me@example.com", Family.Password), Family.Json))
+            .EnsureSuccessStatusCode();
+
+        using var scope = fx.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TTrack.API.Platform.Data.AppDbContext>();
+        (await db.RefreshTokens.CountAsync(t => t.UserId == me.Me.UserId)).Should().Be(1);
     }
 
     private static Task<HttpResponseMessage> PostWithCookie(HttpClient client, string refreshToken)

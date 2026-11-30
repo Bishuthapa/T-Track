@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
@@ -17,6 +18,12 @@ using TTrack.API.Platform.Data;
 using TTrack.API.Platform.Errors;
 using TTrack.API.Platform.Household;
 using TTrack.API.Platform.Time;
+
+// A Windows service starts in C:\Windows\System32. Relative paths (the Serilog file "logs/ttrack-.log") resolve
+// against the working directory, so point it at the app folder first. Only for the service: under `dotnet run`
+// the working directory is the project folder, which is also the content root.
+if (WindowsServiceHelpers.IsWindowsService())
+    Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -114,7 +121,7 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy(RateLimits.Auth, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        RateLimits.PartitionKey(http),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authLimit, Window = TimeSpan.FromMinutes(1) }));
 });
 

@@ -32,6 +32,11 @@ public sealed class AuthService(
 
     public async Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
+        // A valid bearer token makes the caller a member of some household, and AppDbContext would then refuse to
+        // write the new person's rows into a different one. Registering is for people who are not signed in.
+        if (current.IsAuthenticated)
+            throw new ConflictException("You are already signed in. Sign out before creating another account.");
+
         var email = request.Email.Trim();
         if (await users.FindByEmailAsync(email) is not null)
             throw new AppValidationException("email", "An account with this email already exists.");
@@ -60,10 +65,18 @@ public sealed class AuthService(
         MemberRole role;
         if (invite is not null)
         {
+            // Claim the invite in ONE conditional statement: if two people register with the same code at the same
+            // moment, only one UPDATE matches "still unused"; the other gets 0 rows and its whole transaction rolls back.
+            var claimed = await db.HouseholdInvites.IgnoreQueryFilters()
+                .Where(i => i.Id == invite.Id && i.UsedByUserId == null && !i.IsDeleted)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.UsedByUserId, user.Id)
+                    .SetProperty(i => i.UsedAt, now), ct);
+            if (claimed == 0)
+                throw new AppValidationException("inviteCode", "This invite code is not valid or has expired.");
+
             householdId = invite.HouseholdId;
             role = MemberRole.Member;
-            invite.UsedByUserId = user.Id;
-            invite.UsedAt = now;
         }
         else
         {
@@ -125,12 +138,11 @@ public sealed class AuthService(
         var stored = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, ct)
             ?? throw new UnauthorizedException("Not signed in.");
 
-        if (stored.RevokedAt is not null)
+        if (stored.RevokedAt is { } revokedAt)
         {
-            // An already-rotated token came back: someone else may hold this session. Kill the whole family (D2).
-            await RevokeFamilyAsync(stored.UserId, stored.FamilyId, ct);
-            logger.LogWarning("Refresh token reuse for user {UserId}, family {FamilyId}; family revoked", stored.UserId, stored.FamilyId);
-            throw new UnauthorizedException("Session expired. Please sign in again.");
+            // Rotated (has a successor) a moment ago = a parallel tab. Revoked any other way, or longer ago = theft.
+            if (stored.ReplacedByTokenHash is not null && now - revokedAt < JustRotatedWindow) JustRotated();
+            await ReuseDetectedAsync(stored, ct);
         }
         if (stored.ExpiresAt <= now) throw new UnauthorizedException("Session expired. Please sign in again.");
 
@@ -142,9 +154,36 @@ public sealed class AuthService(
             throw new UnauthorizedException("This account has been deactivated.");
         }
 
-        stored.RevokedAt = now;
-        var result = await IssueAsync(user, member, stored.FamilyId, ct, replaced: stored);
-        return result;
+        // Rotate atomically: only one request can turn this token from "live" to "rotated" (revoked + successor set, in
+        // the same statement). Any other request with the same token matches 0 rows, gets no token, and retries.
+        var successor = tokens.CreateRefreshToken();
+        var rotated = await db.RefreshTokens
+            .Where(t => t.Id == stored.Id && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.RevokedAt, now)
+                .SetProperty(t => t.ReplacedByTokenHash, successor.Hash), ct);
+        if (rotated == 0) JustRotated(); // lost the race to a request a moment ago
+
+        return await IssueAsync(user, member, stored.FamilyId, ct, successor);
+    }
+
+    /// <summary>
+    /// Two tabs of the same browser can refresh at the same instant with the same cookie. The loser must not look like
+    /// a thief (that would sign the person out everywhere), so a token rotated in the last few seconds gets 409 "retry":
+    /// no new token, nothing revoked, cookie kept — the browser retries once with the cookie the winner just set.
+    /// A replay after this window is treated as theft.
+    /// </summary>
+    private static readonly TimeSpan JustRotatedWindow = TimeSpan.FromSeconds(10);
+
+    private static void JustRotated() =>
+        throw new ConflictException("This session was refreshed a moment ago. Retry.");
+
+    /// <summary>An already-rotated token came back: someone else may hold this session. Kill the whole family (D2).</summary>
+    private async Task ReuseDetectedAsync(RefreshToken stored, CancellationToken ct)
+    {
+        await RevokeFamilyAsync(stored.UserId, stored.FamilyId, ct);
+        logger.LogWarning("Refresh token reuse for user {UserId}, family {FamilyId}; family revoked", stored.UserId, stored.FamilyId);
+        throw new UnauthorizedException("Session expired. Please sign in again.");
     }
 
     public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct)
@@ -199,11 +238,11 @@ public sealed class AuthService(
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
     }
 
-    private async Task<AuthResult> IssueAsync(AppUser user, HouseholdMember member, Guid familyId, CancellationToken ct, RefreshToken? replaced = null)
+    private async Task<AuthResult> IssueAsync(AppUser user, HouseholdMember member, Guid familyId, CancellationToken ct, (string Raw, string Hash)? refresh = null)
     {
         var now = clock.UtcNow;
         var (access, accessExpires) = tokens.CreateAccessToken(user, member);
-        var (raw, hash) = tokens.CreateRefreshToken();
+        var (raw, hash) = refresh ?? tokens.CreateRefreshToken();
         var refreshExpires = now.AddDays(jwtOptions.Value.RefreshTokenDays);
 
         db.RefreshTokens.Add(new RefreshToken
@@ -214,8 +253,12 @@ public sealed class AuthService(
             CreatedAt = now,
             ExpiresAt = refreshExpires,
         });
-        if (replaced is not null) replaced.ReplacedByTokenHash = hash;
         await db.SaveChangesAsync(ct);
+
+        // Housekeeping: drop this person's tokens that are past their expiry. Revoked-but-unexpired rows are kept on
+        // purpose — they are what lets a replayed old token be recognised as reuse until it would have expired anyway.
+        await db.RefreshTokens.Where(t => t.UserId == user.Id && t.ExpiresAt < now)
+            .ExecuteDeleteAsync(ct);
 
         var householdName = await db.Households.Where(h => h.Id == member.HouseholdId).Select(h => h.Name).SingleAsync(ct);
         var me = new MeDto(user.Id, user.Email ?? "", member.DisplayName, member.HouseholdId, householdName, member.Role);

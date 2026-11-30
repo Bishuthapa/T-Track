@@ -46,5 +46,25 @@ export const useAuthStore = defineStore('auth', () => {
     if (user.value) user.value = { ...user.value, ...patch }
   }
 
-  return { user, ready, isAuthenticated, isOwner, init, login, register, logout, patchUser }
+  /**
+   * Re-read who I am (role, names) from the server. The role on screen comes from the last sign-in/refresh, but an
+   * owner can promote or demote me at any time; demotions surface as a 403 (handled in api/client.ts), promotions
+   * don't, so check again whenever the tab comes back into view.
+   */
+  async function refreshMe() {
+    if (!user.value) return
+    try {
+      patchUser(await authApi.me())
+    } catch {
+      // Not signed in any more is handled by the session listener; anything else can wait for the next try.
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void refreshMe()
+    })
+  }
+
+  return { user, ready, isAuthenticated, isOwner, init, login, register, logout, patchUser, refreshMe }
 })

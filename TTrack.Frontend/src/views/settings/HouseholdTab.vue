@@ -92,8 +92,14 @@ async function createInvite() {
 
 async function copyCode() {
   if (!newInvite.value) return
-  await navigator.clipboard?.writeText(newInvite.value.code)
-  toast.add({ severity: 'info', summary: 'Code copied', life: 1500 })
+  try {
+    // navigator.clipboard is missing on plain-http addresses other than localhost.
+    if (!navigator.clipboard) throw new Error('Clipboard not available')
+    await navigator.clipboard.writeText(newInvite.value.code)
+    toast.add({ severity: 'info', summary: 'Code copied', life: 1500 })
+  } catch {
+    toast.add({ severity: 'warn', summary: 'Could not copy', detail: 'Write the code down or select it by hand.', life: 4000 })
+  }
 }
 
 function cancelInvite(invite: Invite) {

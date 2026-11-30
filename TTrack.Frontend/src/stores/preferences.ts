@@ -10,10 +10,12 @@ const darkQuery = typeof window !== 'undefined' && window.matchMedia ? window.ma
 export const usePreferencesStore = defineStore('preferences', () => {
   const settings = ref<UserSettings>({ ...DEFAULTS })
   const loaded = ref(false)
+  /** What is on screen right now — reactive, so it follows the OS when the theme is "System". */
+  const isDark = ref(false)
 
   function applyTheme() {
-    const dark = settings.value.theme === 'Dark' || (settings.value.theme === 'System' && !!darkQuery?.matches)
-    document.documentElement.classList.toggle('app-dark', dark)
+    isDark.value = settings.value.theme === 'Dark' || (settings.value.theme === 'System' && !!darkQuery?.matches)
+    document.documentElement.classList.toggle('app-dark', isDark.value)
   }
 
   darkQuery?.addEventListener('change', applyTheme)
@@ -33,5 +35,5 @@ export const usePreferencesStore = defineStore('preferences', () => {
     loaded.value = false
   }
 
-  return { settings, loaded, load, save, reset }
+  return { settings, loaded, isDark, load, save, reset }
 })
