@@ -1,0 +1,41 @@
+{
+  "name": "ttrack-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:api": "vue-tsc --noEmit && vite build --outDir ../TTrack.API/wwwroot --emptyOutDir",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "sync:bs-calendar": "node scripts/sync-bs-calendar.mjs"
+  },
+  "dependencies": {
+    "@primeuix/themes": "^2.0.3",
+    "@vue/devtools-api": "^8.2.1",
+    "axios": "^1.21.0",
+    "dayjs": "^1.11.23",
+    "pinia": "^4.1.0",
+    "primeicons": "^7.0.0",
+    "primevue": "^4.5.5",
+    "vue": "^3.5.44",
+    "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/test-utils": "^2.6.0",
+    "@vue/tsconfig": "^0.9.1",
+    "jsdom": "^30.0.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.1.0",
+    "vue-tsc": "^3.3.14"
+  }
+}
