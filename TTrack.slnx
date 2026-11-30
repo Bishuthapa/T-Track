@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="TTrack.API.Tests/TTrack.API.Tests.csproj" />
+  <Project Path="TTrack.API/TTrack.API.csproj" />
+  <Project Path="TTrack.NepaliCalendar/TTrack.NepaliCalendar.csproj" />
+</Solution>
