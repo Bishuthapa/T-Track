@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-11-30 (4) — **feature/platform-foundation merged into feature/integration (Auth, Household, Platform, UI): Phase 0 built.** A family can now register (the first person creates the household and owns it), invite members with one-time codes, sign in and stay signed in (rotating refresh token, reuse revokes the session), change password (other devices signed out), and manage members, household money settings and personal preferences. Every household row is filtered by household and, for Shared/Private items, by owner. AD/BS dates on screen. CI workflow, pre-push hook and home-PC deploy script added. 51 backend + 16 frontend tests green locally; CI not yet run; home install not yet done. Not promoted to develop yet.
+
 **Last updated:** 2026-11-25 (3) — **Round 1: feature/integration promoted to develop with a LEAN review and no fixes (Platform), then released to staging and main:** the build plan, conventions, module designs, owner decisions and the BISage-style branch system (BRANCHING.md, PR template). Docs only; no CI exists yet (Phase 0), no code, no tag (first tag `v0.1.0` comes with Phase 0).
 
 **Last updated:** 2026-11-25 (2) — **Decisions (Platform, Household): owner answered all nine open questions.** Family mode with Shared/Private accounts, zero-budget hosting on the home PC over Tailscale, GitHub Actions, FluentValidation, per-account currency, Android-only phone app. Docs updated; no code yet.
@@ -14,7 +16,7 @@
 
 | Module | Phase | Design doc | Backend | Frontend | Tests | Status |
 |---|---|---|---|---|---|---|
-| Auth, Household & Settings | 0 | ✅ draft | — | — | — | Planned |
+| Auth, Household & Settings | 0 | ✅ | ✅ | ✅ | ✅ 51 + 16 | Built (not live) |
 | Accounts | 1 | ✅ draft | — | — | — | Planned |
 | Transactions | 1 | ✅ draft | — | — | — | Planned |
 | Categories | 2 | ✅ draft | — | — | — | Planned |

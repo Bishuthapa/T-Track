@@ -41,16 +41,35 @@ T-Track/
 ## Local dev environment
 
 ```bash
-# API
-cd TTrack.API && dotnet run                     # https://localhost:7180, Scalar UI at /scalar/v1
-# Frontend
+# API (migrates TTrack_Dev on start in Development)
+cd TTrack.API && dotnet run                     # https://localhost:7180 + http://localhost:5180, Scalar UI at /scalar/v1
+# Frontend (proxies /api to http://localhost:5180 — same origin, no CORS)
 cd TTrack.Frontend && npm install && npm run dev # http://localhost:5173
 # Tests
-dotnet test
-cd TTrack.Frontend && npm run test:run
+dotnet test TTrack.slnx                         # LocalDB TTrack_Test / TTrack_Test_Filters, or set TTRACK_TEST_SQL
+cd TTrack.Frontend && npm run test:run && npm run typecheck
+# Build the frontend into the API (production shape: one origin, one process)
+cd TTrack.Frontend && npm run build:api          # -> TTrack.API/wwwroot (git-ignored)
 ```
 
-Database: SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `TTrack`) for dev; see [docs/database/DB-MIGRATIONS.md](docs/database/DB-MIGRATIONS.md).
+Database: SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `TTrack_Dev`) for dev; see [docs/database/DB-MIGRATIONS.md](docs/database/DB-MIGRATIONS.md). The JWT signing key is random per run in Development unless you set `dotnet user-secrets set Jwt:SigningKey <32+ chars>` in `TTrack.API`.
+
+Once per clone: `git config core.hooksPath .githooks` (blocks direct pushes to `develop`/`staging`/`main`).
+
+### Where things are
+
+| Need | Look in |
+|---|---|
+| Current member, household filters, write-once rules | `TTrack.API/Platform/Household/ICurrentMember.cs`, `Platform/Data/AppDbContext.cs` |
+| Base class for every household row | `Platform/Data/HouseholdEntity.cs` (+ `IVisibleEntity` for Shared/Private) |
+| Errors → ProblemDetails, FluentValidation filter | `Platform/Errors/` |
+| Auth (register, login, refresh rotation) | `Platform/Auth/AuthService.cs` |
+| Household, members, invites, settings | `Platform/Household/HouseholdService.cs` |
+| Test family (Owner + Member), API fixture | `TTrack.API.Tests/Infrastructure/` |
+| Frontend API client (one shared refresh) | `TTrack.Frontend/src/api/client.ts` |
+| Form errors + per-form spinner | `TTrack.Frontend/src/composables/useForm.ts` |
+| AD/BS dates | `TTrack.NepaliCalendar/BikramSambat.cs`, `TTrack.Frontend/src/utils/bikramSambat.ts`, `components/DualDate.vue` |
+| Home-PC deploy | `scripts/deploy.ps1`, [docs/operations/HOME-SETUP.md](docs/operations/HOME-SETUP.md) |
 
 ## Commit Convention
 
@@ -74,7 +93,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 0 — Foundation** (not started; all owner decisions answered 2026-11-25 — see [docs/tasks/OPEN-DECISIONS.md](docs/tasks/OPEN-DECISIONS.md)). See [BUILD-PLAN.md §Phase 0](docs/architecture/BUILD-PLAN.md#phase-0--foundation).
+**Phase 0 — Foundation: built (2026-11-30), on `feature/integration`.** Two exit criteria left, both owner steps: CI's first green run (on the PR) and the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 1 — Accounts & Transactions**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-0--foundation).
 
 ## Module status tracking
 
