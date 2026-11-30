@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    Pure Bikram Sambat (BS) <-> AD conversion. No package or project references, no I/O beyond the
+    embedded table, so it can be used from the API, tests and any future tool without dragging data
+    access along.
+
+    Data/bs-calendar.json is the single source of truth for BS month lengths
+    ([bsYear, days in month 1..12] per row). The frontend copy at
+    TTrack.Frontend/src/utils/bs-calendar.json is synced from it (`npm run sync:bs-calendar`) and a
+    drift test on each side fails if they differ. Edit the JSON here and nothing else.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data\bs-calendar.json">
+      <LogicalName>TTrack.NepaliCalendar.Data.bs-calendar.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

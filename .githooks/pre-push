@@ -1,0 +1,27 @@
+#!/bin/sh
+# Refuses a direct push to develop, staging or main (docs/operations/BRANCHING.md).
+# Those branches move only through pull requests. GitHub doesn't enforce that on a free private repo, so this does.
+#
+# Enable once per clone:   git config core.hooksPath .githooks
+# Emergency override:      TTRACK_ALLOW_PROTECTED_PUSH=1 git push ...
+
+if [ "$TTRACK_ALLOW_PROTECTED_PUSH" = "1" ]; then
+  exit 0
+fi
+
+blocked=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/develop|refs/heads/staging|refs/heads/main)
+      blocked="$blocked ${remote_ref#refs/heads/}"
+      ;;
+  esac
+done
+
+if [ -n "$blocked" ]; then
+  echo "pre-push: direct push to protected branch(es):$blocked" >&2
+  echo "pre-push: open a pull request instead (see docs/operations/BRANCHING.md)." >&2
+  echo "pre-push: emergency only: TTRACK_ALLOW_PROTECTED_PUSH=1 git push ..." >&2
+  exit 1
+fi
+exit 0
