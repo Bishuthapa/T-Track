@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using TTrack.API.Platform.Household;
 using TTrack.API.Tests.Infrastructure;
 
@@ -11,15 +12,22 @@ namespace TTrack.API.Tests.Integration.Household;
 [Collection("api")]
 public sealed class HouseholdIsolationTests(ApiFixture fx) : IAsyncLifetime
 {
+    // A second household can only be created with open registration on (AUTH-AND-SETTINGS D3). This extra in-memory
+    // host is disposed after each test (review finding: it used to leak one host per test).
+    private WebApplicationFactory<Program>? _open;
+
     public Task InitializeAsync() => fx.ResetAsync();
-    public Task DisposeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        if (_open is not null) await _open.DisposeAsync();
+    }
 
     private async Task<(Session A, Session B)> TwoHouseholdsAsync()
     {
-        // A second household can only be created with open registration on (AUTH-AND-SETTINGS D3).
-        var open = fx.Factory.WithWebHostBuilder(b => b.UseSetting("Auth:AllowOpenRegistration", "true"));
+        _open = fx.Factory.WithWebHostBuilder(b => b.UseSetting("Auth:AllowOpenRegistration", "true"));
         var a = await Family.RegisterAsync(fx.Factory, "a@example.com", "A", householdName: "A family");
-        var bClient = open.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        using var bClient = _open.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
         var response = await bClient.PostAsJsonAsync("/api/v1/auth/register",
             new TTrack.API.Platform.Auth.RegisterRequest("b@example.com", Family.Password, "B", null, "B family"), Family.Json);
         response.EnsureSuccessStatusCode();
