@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
 using TTrack.API.Modules.Accounts.Dtos;
 using TTrack.API.Modules.Transactions.Dtos;
 using TTrack.API.Modules.Transactions.Entities;
+using TTrack.API.Modules.Transactions.Services;
 using TTrack.API.Platform.Data;
 using TTrack.API.Tests.Infrastructure;
 using static TTrack.API.Tests.Infrastructure.MoneyClient;
@@ -90,43 +93,62 @@ public sealed class ReviewRound3Tests(ApiFixture fx) : IAsyncLifetime
         (await Archive(me, cash.Id)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    /// <summary>
+    /// Runs the requests while the account row is held, so they all pile up on it and are let go together. Which one wins
+    /// is up to the database; the tests check what must be true whoever does.
+    /// </summary>
+    private static async Task<HttpResponseMessage[]> RaceAsync(int accountId, params Func<Task<HttpResponseMessage>>[] requests)
+    {
+        await using var connection = new SqlConnection(ApiFixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var hold = (SqlTransaction)await connection.BeginTransactionAsync();
+        await using (var command = new SqlCommand("UPDATE money.Account SET IsDeleted = IsDeleted WHERE Id = @id", connection, hold))
+        {
+            command.Parameters.AddWithValue("@id", accountId);
+            await command.ExecuteNonQueryAsync();
+        }
+        var running = requests.Select(r => r()).ToArray();
+        await Task.Delay(250);
+        running.Should().OnlyContain(t => !t.IsCompleted, "every request must need this account");
+        await hold.CommitAsync();
+        return await Task.WhenAll(running);
+    }
+
     [Fact]
     public async Task An_account_is_never_archived_with_money_in_it_even_while_entries_arrive()
     {
         var (owner, member) = await Family.CreateAsync(fx.Factory);
-        var archived = 0;
-        for (var round = 0; round < 12; round++)
+        for (var round = 0; round < 4; round++)
         {
             var account = await owner.AddAccountAsync($"Account {round}");
-            var adds = Enumerable.Range(0, 4).Select(_ => member.TryAddAsync(Correction(account.Id, 100)));
+            Task<HttpResponseMessage> Add() => member.TryAddAsync(Correction(account.Id, 100));
+            Task<HttpResponseMessage> Close() => Archive(owner, account.Id);
 
-            await Task.WhenAll(adds.Append(Archive(owner, account.Id)));
+            var results = await (round % 2 == 0 ? RaceAsync(account.Id, Close, Add, Add) : RaceAsync(account.Id, Add, Close, Add));
 
+            results.Should().OnlyContain(r => (int)r.StatusCode < 500);
             var after = (await owner.GetOkAsync<AccountDetailDto>($"/api/v1/accounts/{account.Id}")).Account;
-            if (after.IsArchived) archived++;
             (after.IsArchived && after.Balance != 0).Should().BeFalse($"round {round}: archived with {after.Balance}");
         }
-        archived.Should().BeGreaterThan(0, "otherwise the race was never exercised");
     }
 
     [Fact]
     public async Task An_account_never_turns_private_with_someone_elses_entry_in_it()
     {
         var (owner, member) = await Family.CreateAsync(fx.Factory);
-        var hidden = 0;
-        for (var round = 0; round < 12; round++)
+        for (var round = 0; round < 4; round++)
         {
             var account = await owner.AddAccountAsync($"Account {round}");
-            var add = Enumerable.Range(0, 3).Select(_ => member.TryAddAsync(Correction(account.Id, 100)));
+            Task<HttpResponseMessage> Add() => member.TryAddAsync(Correction(account.Id, 100));
+            Task<HttpResponseMessage> Hide() => PutAccount(owner, account.Id, NewAccount(account.Name, visibility: Visibility.Private));
 
-            var results = await Task.WhenAll(add.Append(PutAccount(owner, account.Id, NewAccount(account.Name, visibility: Visibility.Private))));
+            var results = await (round % 2 == 0 ? RaceAsync(account.Id, Hide, Add, Add) : RaceAsync(account.Id, Add, Hide, Add));
 
             results.Should().OnlyContain(r => (int)r.StatusCode < 500);
-            if (!results[^1].IsSuccessStatusCode) continue;
-            hidden++;
-            (await owner.LedgerAsync(account.Id)).Total.Should().Be(0, $"round {round}: it became private, so no member entry may be inside");
+            var after = (await owner.GetOkAsync<AccountDetailDto>($"/api/v1/accounts/{account.Id}")).Account;
+            if (after.Visibility == Visibility.Private)
+                (await owner.LedgerAsync(account.Id)).Total.Should().Be(0, $"round {round}: it became private, so no member entry may be inside");
         }
-        hidden.Should().BeGreaterThan(0, "otherwise the race was never exercised");
     }
 
     [Fact]
@@ -165,5 +187,79 @@ public sealed class ReviewRound3Tests(ApiFixture fx) : IAsyncLifetime
 
         (await member.ListAsync()).Should().Match<TransactionListDto>(l => l.Total == 3 && l.SumIncome == 95_500);
         (await member.ListAsync("&scope=Me")).Should().Match<TransactionListDto>(l => l.Total == 2 && l.SumIncome == 500);
+    }
+
+    // ---- CodeRabbit's review of PR #9 -------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_shared_account_can_be_unarchived_next_to_a_private_one_with_the_same_name()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        await member.AddAccountAsync("Savings", 5, Visibility.Private);
+        var kitchen = await member.AddAccountAsync("Kitchen");
+        (await PutAccount(owner, kitchen.Id, NewAccount("Savings"))).EnsureSuccessStatusCode();
+        (await Archive(member, kitchen.Id)).EnsureSuccessStatusCode();
+
+        (await member.Client.PostAsync($"/api/v1/accounts/{kitchen.Id}/unarchive", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_repeated_add_returns_the_first_entry_even_if_the_account_was_archived_in_between()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var cash = await me.AddAccountAsync("Cash", 100);
+        var add = Correction(cash.Id, 100, AdjustmentDirection.Decrease) with { ClientRequestId = Guid.NewGuid() };
+
+        // The repeat has already looked for the entry (and found none) and waits for the account; meanwhile, on the
+        // connection holding it, the first request is saved and the emptied account archived.
+        await using var connection = new SqlConnection(ApiFixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var hold = (SqlTransaction)await connection.BeginTransactionAsync();
+        async Task Run(string sql)
+        {
+            await using var command = new SqlCommand(sql, connection, hold);
+            command.Parameters.AddWithValue("@account", cash.Id);
+            command.Parameters.AddWithValue("@household", me.Me.HouseholdId);
+            command.Parameters.AddWithValue("@user", me.Me.UserId);
+            command.Parameters.AddWithValue("@request", add.ClientRequestId!.Value);
+            await command.ExecuteNonQueryAsync();
+        }
+        await Run("UPDATE money.Account SET IsDeleted = IsDeleted WHERE Id = @account");
+        var repeat = me.TryAddAsync(add);
+        await Task.Delay(300);
+        await Run("""
+            INSERT INTO money.Transactions (Type, Date, Amount, AccountId, AdjustmentDirection, ClientRequestId, HouseholdId, CreatedByUserId, CreatedAt, UpdatedAt, IsDeleted)
+            VALUES (3, '2026-01-01', 100, @account, 1, @request, @household, @user, '2026-01-01', '2026-01-01', 0);
+            UPDATE money.Account SET IsArchived = 1 WHERE Id = @account;
+            """);
+        await hold.CommitAsync();
+
+        (await repeat).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await me.ListAsync()).Total.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task An_entry_whose_account_just_became_invisible_is_left_out_not_a_crash()
+    {
+        using var scope = fx.Factory.Services.CreateScope();
+        var mapper = scope.ServiceProvider.GetRequiredService<ITransactionMapper>(); // nobody signed in: sees no account at all
+
+        var dtos = await mapper.ToDtosAsync([new Transaction { Id = 1, AccountId = 1, Amount = 5 }], CancellationToken.None);
+
+        dtos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_fee_paid_from_a_shared_account_is_shown_because_its_balance_must_add_up()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var family = await owner.AddAccountAsync("Family bank", 1_000);
+        var hidden = await member.AddAccountAsync("Mine", 0, Visibility.Private);
+        var move = await member.AddAsync(Transfer(family.Id, hidden.Id, 100, note: "secret", fee: 7));
+
+        (await owner.GetOkAsync<TransactionDto>($"/api/v1/transactions/{move.Id}"))
+            .Should().Match<TransactionDto>(t => t.IsPartlyHidden && t.FeeAmount == 7 && t.Note == null && t.ToAccountId == null);
+        (await owner.BalanceAsync(family.Id)).Should().Be(893);
+        (await owner.LedgerAsync(family.Id)).Items.Sum(i => i.SignedAmount).Should().Be(-107);
     }
 }

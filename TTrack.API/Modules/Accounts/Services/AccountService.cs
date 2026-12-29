@@ -147,7 +147,8 @@ public sealed class AccountService(
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var account = await LockToManageAsync(id, ct);
-        await CheckNameAsync(account.Name, account.OwnerUserId, id, ct); // an active account may have taken the name
+        // An active account may have taken the name. Only the same kind counts: a Shared and a Private one may share a name.
+        await CheckNameAsync(account.Name, account.OwnerUserId, id, ct, account.Visibility);
         account.IsArchived = false;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -187,10 +188,12 @@ public sealed class AccountService(
         account.Visibility = request.Visibility;
     }
 
-    private async Task CheckNameAsync(string name, string ownerUserId, int? exceptId, CancellationToken ct)
+    /// <param name="within">Look only at accounts of this visibility; null = at all of them.</param>
+    private async Task CheckNameAsync(string name, string ownerUserId, int? exceptId, CancellationToken ct, Visibility? within = null)
     {
         var trimmed = name.Trim();
-        if (await db.Accounts.AnyAsync(a => a.Name == trimmed && a.OwnerUserId == ownerUserId && !a.IsArchived && a.Id != exceptId, ct))
+        if (await db.Accounts.AnyAsync(a => a.Name == trimmed && a.OwnerUserId == ownerUserId && !a.IsArchived && a.Id != exceptId
+                && (within == null || a.Visibility == within), ct))
             throw new AppValidationException("name", "There is already an account with this name.");
     }
 

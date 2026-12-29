@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -55,6 +55,16 @@ namespace TTrack.API.Platform.Data.Migrations
                 schema: "money",
                 table: "Transactions",
                 column: "FeeForTransactionId");
+
+            // The old index has no Visibility, so a Shared and a Private account of one person can't both keep a name.
+            // The Shared one gets its id added: "Savings (12)".
+            migrationBuilder.Sql("""
+                UPDATE s SET Name = CONCAT(LEFT(s.Name, 80), ' (', s.Id, ')')
+                FROM money.Account s
+                INNER JOIN money.Account p ON p.HouseholdId = s.HouseholdId AND p.OwnerUserId = s.OwnerUserId AND p.Name = s.Name
+                WHERE s.Visibility = 0 AND s.IsArchived = 0 AND s.IsDeleted = 0
+                  AND p.Visibility = 1 AND p.IsArchived = 0 AND p.IsDeleted = 0;
+                """);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Account_HouseholdId_OwnerUserId_Name",

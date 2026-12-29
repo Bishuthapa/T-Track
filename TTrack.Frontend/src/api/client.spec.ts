@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, onSessionChange, refreshSession, setSession } from './client'
+import { api, onIdentityChange, onSessionChange, refreshSession, setSession } from './client'
 import type { AuthResponse } from './types'
 
 const session = (token: string): AuthResponse => ({
@@ -109,6 +109,26 @@ describe('api client', () => {
 
     expect(auth?.accessToken).toBe('fresh')
     expect(server.refreshCalls()).toBe(2)
+  })
+
+  it("never repeats one person's request as another who signed in from a second tab (PR #9 review)", async () => {
+    const sent: string[] = []
+    api.defaults.adapter = async (config) => {
+      if (config.url === '/auth/refresh') return reply(config, 200, { ...session('rams'), user: { ...session('x').user, userId: 'u2' } })
+      sent.push(String(AxiosHeaders.from(config.headers).get('Authorization')))
+      return reply(config, 401)
+    }
+    const switched = vi.fn()
+    const listener = vi.fn()
+    onIdentityChange(switched)
+    const stop = onSessionChange(listener)
+
+    await expect(api.post('/transactions', { amount: 50 })).rejects.toBeTruthy()
+
+    expect(sent).toEqual(['Bearer stale']) // only the first try, as the first person
+    expect(switched).toHaveBeenCalledOnce() // the app reloads and starts clean
+    expect(listener).not.toHaveBeenCalled() // no screen may mix the two people
+    stop()
   })
 
   it('refreshSession() shares one in-flight call', async () => {
