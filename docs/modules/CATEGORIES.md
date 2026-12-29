@@ -1,6 +1,6 @@
 # Categories & Tags
 
-**Status:** design draft 2026-11-25. Phase 1 ships the seeded list read-only; Phase 2 adds editing.
+**Status:** the seeded list is built, read-only (`GET /categories`, Phase 1, 2026-12-29). Editing, merging and tags are Phase 2, still a draft.
 
 ## Decisions (owner, pending)
 

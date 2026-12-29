@@ -1,6 +1,6 @@
 # Transactions
 
-**Status:** design draft 2026-11-25. Phase 1. The heart of T-Track.
+**Status:** built 2026-12-29 (Phase 1), on `feature/integration`. The heart of T-Track. Code: `TTrack.API/Modules/Transactions/`; screens: `TransactionsView.vue`, `EntryDialog.vue`, `EntryList.vue`. Tests: `Integration/Money/TransactionTests.cs`, `LedgerTests.cs`, `PrivateMoneyTests.cs`.
 
 ## Decisions (owner, 2026-12-29)
 
@@ -33,8 +33,8 @@
 | GET | `/transactions/payees?q=` | suggestions with the last category used |
 
 ## Screens
-- **Transaction list:** date-grouped rows (date header shows AD + BS), colour by type, filters bar (date range presets: this month / last month / this BS month / custom; account; category; type; search), totals footer, multi-select bulk actions.
-- **Quick-add dialog** (global shortcut `N`, and `+` button everywhere): type tabs → amount (autofocus) → account (remembers last) → category (search, recent first) → date (today) → payee/note → Enter saves, Shift+Enter saves and opens another.
+- **Transaction list:** date-grouped rows (date header shows AD + BS), colour by type, filters bar (date range presets: this month / last month / this BS month / custom; account; category; type; search), totals above the list. (Bulk actions: Phase 2.)
+- **Quick-add dialog** (global shortcut `N`, and `+` button everywhere): type tabs → amount (autofocus) → account (remembers last) → category (type to find) → date (today) → payee/note → Enter saves, Shift+Enter saves and opens another.
 
 ## Rules
 - Ownership: `AccountId`, `ToAccountId`, `CategoryId`, tags all belong to the user (Rule 2).
@@ -45,4 +45,4 @@
 Validation matrix (each rule above); idempotent create with same `clientRequestId`; list filters return correct totals; editing an old row changes later running balances; soft-deleted rows excluded from balances and reports; restore brings them back.
 
 ## Not done / follow-ups
-Tags and multi-select bulk actions — Phase 2. Split transaction (one payment, several categories) — Phase 2 candidate. Attachments (receipt photo) — Later.
+Most-used categories first in the picker. Tags and multi-select bulk actions — Phase 2. Split transaction (one payment, several categories) — Phase 2 candidate. Attachments (receipt photo) — Later.

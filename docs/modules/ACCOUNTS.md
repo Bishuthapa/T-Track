@@ -1,6 +1,6 @@
 # Accounts (wallets)
 
-**Status:** design draft 2026-11-25. Phase 1.
+**Status:** built 2026-12-29 (Phase 1), on `feature/integration`. Code: `TTrack.API/Modules/Accounts/`, `Database/Views/`; screens: `AccountsView.vue`, `AccountView.vue`, `AccountDialog.vue`. Tests: `Integration/Money/AccountTests.cs`, `LedgerTests.cs`, `PrivateMoneyTests.cs`.
 
 An account is anywhere money sits: cash in pocket, a bank account, an eSewa/Khalti wallet, a credit card. Its balance is always computed from its transactions.
 
