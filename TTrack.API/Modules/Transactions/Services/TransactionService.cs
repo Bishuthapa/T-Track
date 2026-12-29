@@ -45,14 +45,18 @@ public sealed class TransactionService(
             query = query.Where(t => t.CategoryId == categoryId
                 || db.Categories.Any(c => c.Id == t.CategoryId && c.ParentId == categoryId));
         }
+        if (!string.IsNullOrWhiteSpace(f.Tag))
+        {
+            var tag = f.Tag.Trim().TrimStart('#');
+            query = FullyVisible(query).Where(t => db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name == tag));
+        }
         if (!string.IsNullOrWhiteSpace(f.Q))
         {
             // Only entries whose text the caller may read: matching a hidden note would reveal it word by word (D9).
             var q = f.Q.Trim();
-            query = query.Where(t =>
-                db.Accounts.Any(a => a.Id == t.AccountId)
-                && (t.ToAccountId == null || db.Accounts.Any(a => a.Id == t.ToAccountId))
-                && (t.Note!.Contains(q) || t.Payee!.Contains(q) || db.Categories.Any(c => c.Id == t.CategoryId && c.Name.Contains(q))));
+            query = FullyVisible(query).Where(t => t.Note!.Contains(q) || t.Payee!.Contains(q)
+                || db.Categories.Any(c => c.Id == t.CategoryId && c.Name.Contains(q))
+                || db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.Contains(q)));
         }
 
         var home = (await household.GetAsync(ct)).HomeCurrency;
@@ -86,6 +90,23 @@ public sealed class TransactionService(
         return rows.Select(t => new PayeeSuggestionDto(t.Payee!, t.Type, t.CategoryId)).ToList();
     }
 
+    public async Task<IReadOnlyList<string>> TagsAsync(string? q, CancellationToken ct)
+    {
+        var mine = FullyVisible(db.Transactions);
+        var query = db.TransactionTags.Where(x => mine.Any(t => t.Id == x.TransactionId));
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var text = q.Trim().TrimStart('#');
+            query = query.Where(x => x.Name.Contains(text));
+        }
+        return await query.GroupBy(x => x.Name).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+            .Select(g => g.Key).Take(50).ToListAsync(ct);
+    }
+
+    /// <summary>Entries whose every account the caller sees: the only ones whose free text they may read (D9).</summary>
+    private IQueryable<Transaction> FullyVisible(IQueryable<Transaction> query) => query.Where(t =>
+        db.Accounts.Any(a => a.Id == t.AccountId) && (t.ToAccountId == null || db.Accounts.Any(a => a.Id == t.ToAccountId)));
+
     public async Task<TransactionDto> CreateAsync(SaveTransactionRequest request, CancellationToken ct)
     {
         if (await FindByRequestIdAsync(request.ClientRequestId, ct) is { } already) return await ToDtoAsync(already, ct);
@@ -105,6 +126,7 @@ public sealed class TransactionService(
             db.Transactions.Add(entry);
             await db.SaveChangesAsync(ct); // the fee row needs this id
             await SyncFeeAsync(entry, request, ct);
+            await SyncTagsAsync(entry, request, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -128,6 +150,7 @@ public sealed class TransactionService(
         await RequireCanChangeAsync(entry, ct);
         await ApplyAsync(entry, request, isNew: false, ct);
         await SyncFeeAsync(entry, request, ct);
+        await SyncTagsAsync(entry, request, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await ToDtoAsync(entry, ct);
@@ -258,6 +281,15 @@ public sealed class TransactionService(
         fee.Date = entry.Date;
         fee.Amount = amount;
         fee.AccountId = entry.AccountId;
+    }
+
+    private async Task SyncTagsAsync(Transaction entry, SaveTransactionRequest r, CancellationToken ct)
+    {
+        var wanted = TransactionTag.Clean(r.Tags);
+        var existing = await db.TransactionTags.Where(x => x.TransactionId == entry.Id).ToListAsync(ct);
+        db.TransactionTags.RemoveRange(existing.Where(x => !wanted.Contains(x.Name, StringComparer.OrdinalIgnoreCase)));
+        db.TransactionTags.AddRange(wanted.Where(n => !existing.Any(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase)))
+            .Select(n => new TransactionTag { TransactionId = entry.Id, Name = n }));
     }
 
     /// <summary>D10 and ACCOUNTS D11: the caller sees every account the entry touches, none is archived, and it isn't a fee row.</summary>

@@ -56,6 +56,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -152,6 +153,16 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.SystemKey).HasMaxLength(40);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        b.Entity<TransactionTag>(e =>
+        {
+            e.ToTable("TransactionTag", "money");
+            e.HasKey(x => new { x.TransactionId, x.Name });
+            e.Property(x => x.Name).HasMaxLength(TransactionTag.MaxLength);
+            // Deleting an entry is a soft delete, so its tags stay for when it is restored.
+            e.HasOne<Transaction>().WithMany().HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.Name);
         });
 
         b.Entity<Transaction>(e =>

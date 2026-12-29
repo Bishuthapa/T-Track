@@ -62,6 +62,15 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
             ORDER BY Total DESC, Name
             """, p, cancellationToken: ct))).ToList();
 
+        // An entry with two tags counts under both, so these do not add up to the total.
+        var tags = (await db.Database.GetDbConnection().QueryAsync<NameTotalDto>(new CommandDefinition($"""
+            SELECT g.Name, -SUM(x.SignedAmount) AS Total
+            FROM (SELECT l.TransactionId, l.SignedAmount {spending}) x
+            INNER JOIN money.TransactionTag g ON g.TransactionId = x.TransactionId
+            GROUP BY g.Name
+            ORDER BY Total DESC, g.Name
+            """, p, cancellationToken: ct))).ToList();
+
         List<CategoryTotalDto> ByCategory(int type) => rows.Where(r => r.EntryType == type)
             .GroupBy(r => r.CategoryId)
             .Select(g => new CategoryTotalDto(g.Key, g.Sum(r => r.Total)))
@@ -78,6 +87,6 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
             rows.Where(r => r.EntryType == 1).Sum(r => r.Total),
             ByCategory(0), ByCategory(1), days,
             members.Select(m => new NameTotalDto(names.GetValueOrDefault(m.UserId, ""), m.Total)).OrderByDescending(m => m.Total).ToList(),
-            payees);
+            payees, tags);
     }
 }

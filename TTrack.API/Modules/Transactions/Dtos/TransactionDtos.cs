@@ -19,7 +19,8 @@ public sealed record SaveTransactionRequest(
     string? Note = null,
     AdjustmentDirection? AdjustmentDirection = null,
     decimal? FeeAmount = null,
-    Guid? ClientRequestId = null);
+    Guid? ClientRequestId = null,
+    IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// One entry as the caller may see it. When <paramref name="IsPartlyHidden"/>, one side is another member's Private
@@ -46,7 +47,8 @@ public sealed record TransactionDto(
     int? FeeForTransactionId,
     string AddedBy,
     bool IsPartlyHidden,
-    bool CanEdit);
+    bool CanEdit,
+    IReadOnlyList<string> Tags);
 
 public sealed record TransactionListDto(IReadOnlyList<TransactionDto> Items, int Total, decimal SumIncome, decimal SumExpense, string Currency);
 
@@ -61,6 +63,7 @@ public sealed record TransactionFilter(
     ReportScope Scope = ReportScope.Household,
     bool NetWorthOnly = false,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? Tag = null);
 
 public sealed record PayeeSuggestionDto(string Name, TransactionType Type, int? CategoryId);

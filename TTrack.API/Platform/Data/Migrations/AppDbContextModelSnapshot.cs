@@ -387,6 +387,22 @@ namespace TTrack.API.Platform.Data.Migrations
                     b.ToTable("Transactions", "money");
                 });
 
+            modelBuilder.Entity("TTrack.API.Modules.Transactions.Entities.TransactionTag", b =>
+                {
+                    b.Property<int>("TransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("TransactionId", "Name");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("TransactionTag", "money");
+                });
+
             modelBuilder.Entity("TTrack.API.Platform.Auth.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -805,6 +821,15 @@ namespace TTrack.API.Platform.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ToAccountId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("TTrack.API.Modules.Transactions.Entities.TransactionTag", b =>
+                {
+                    b.HasOne("TTrack.API.Modules.Transactions.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TTrack.API.Platform.Auth.RefreshToken", b =>

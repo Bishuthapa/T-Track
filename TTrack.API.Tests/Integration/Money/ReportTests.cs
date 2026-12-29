@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using TTrack.API.Modules.Transactions.Dtos;
 using FluentAssertions;
 using TTrack.API.Modules.Reports.Dtos;
 using TTrack.API.Modules.Transactions.Entities;
@@ -94,6 +96,33 @@ public sealed class ReportTests(ApiFixture fx) : IAsyncLifetime
         var url = "/api/v1/reports/net-worth?date=2026-01-31&date=2026-02-28";
         (await owner.GetOkAsync<List<NetWorthPointDto>>(url)).Select(x => x.Total).Should().Equal(100, 70);
         (await member.GetOkAsync<List<NetWorthPointDto>>(url)).Select(x => x.Total).Should().Equal(1100, 1070);
+    }
+
+    [Fact]
+    public async Task Tags_are_saved_searched_and_reported_and_a_private_tag_stays_private()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var food = await owner.CategoryAsync("Groceries");
+        var shared = await owner.AddAccountAsync("Shared");
+        var secret = await member.AddAccountAsync("Secret", visibility: Visibility.Private);
+        var lunch = await owner.AddAsync(new(TransactionType.Expense, Jan1, 10, shared.Id, CategoryId: food,
+            Tags: ["#trip", " Trip ", "work", ""]));
+        await member.AddAsync(new(TransactionType.Expense, Jan1, 99, secret.Id, CategoryId: food, Tags: ["surprise"]));
+
+        lunch.Tags.Should().Equal("trip", "work");
+        (await owner.GetOkAsync<List<string>>("/api/v1/tags")).Should().BeEquivalentTo("trip", "work");
+        (await member.GetOkAsync<List<string>>("/api/v1/tags")).Should().BeEquivalentTo("trip", "work", "surprise");
+        (await owner.ListAsync("&tag=trip")).Items.Should().ContainSingle(t => t.Id == lunch.Id);
+        (await owner.ListAsync("&tag=surprise")).Items.Should().BeEmpty();
+        (await ReportAsync(owner)).SpendingByTag.Should().Equal(new NameTotalDto("trip", 10), new NameTotalDto("work", 10));
+
+        // Changing replaces the tags; delete and restore keeps them.
+        var update = new SaveTransactionRequest(TransactionType.Expense, Jan1, 10, shared.Id, CategoryId: food, Tags: ["work", "home"]);
+        (await owner.Client.PutAsJsonAsync($"/api/v1/transactions/{lunch.Id}", update, Family.Json)).EnsureSuccessStatusCode();
+        (await owner.Client.DeleteAsync($"/api/v1/transactions/{lunch.Id}")).EnsureSuccessStatusCode();
+        (await owner.PostOkAsync<TransactionDto>($"/api/v1/transactions/{lunch.Id}/restore", new { })).Tags.Should().Equal("home", "work");
+
+        await (await owner.TryAddAsync(update with { Tags = [new string('x', 31)] })).ShouldFailOnAsync("tags");
     }
 
     [Theory]
