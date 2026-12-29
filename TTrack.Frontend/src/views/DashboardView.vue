@@ -68,7 +68,7 @@ function retry() {
     <Message v-if="problem" severity="error">{{ problem }} <Button label="Retry" text size="small" @click="retry" /></Message>
     <Skeleton v-else-if="!worth || !month || !recent || !money.loaded" height="8rem" />
 
-    <div v-else-if="!money.accounts.length" class="card start">
+    <div v-else-if="!money.accounts.length && !recent.total" class="card start">
       <i class="pi pi-wallet" />
       <h2>Where is your money right now?</h2>
       <p>Add your first account — pocket cash, a bank account, eSewa — with what's in it today. After that you record what comes in and goes out.</p>
@@ -76,6 +76,9 @@ function retry() {
     </div>
 
     <template v-else>
+      <p v-if="!money.accounts.length" class="muted">
+        All your accounts are archived. <RouterLink :to="{ name: 'accounts' }">Add or unarchive one</RouterLink> to record new entries.
+      </p>
       <div class="figures">
         <RouterLink :to="{ name: 'accounts' }" class="card">
           <span class="muted">{{ prefs.settings.defaultReportScope === 'Me' ? 'My net worth' : 'Net worth' }}</span>
