@@ -1,6 +1,6 @@
 # Reports & Dashboard
 
-**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Added the same day: spending by tag and by member and top payees (same call), `GET /reports/net-worth?date=…` for the 12-month trend, and a date-range statement on the account page. Still to do: charts with chart.js, the daily spend line and account balances on the dashboard, and budget month as a period.
+**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Added the same day: spending by tag and by member and top payees (same call), `GET /reports/net-worth?date=…` for the 12-month trend, and a date-range statement on the account page. The dashboard now has the saved figure, the doughnut (top 5 and everything else), daily spending against last month, and account balances. Still to do: the net worth change against last month, the 10 latest entries (it shows 8), and budget month as a period.
 
 ## Decisions (owner, pending)
 
@@ -9,7 +9,7 @@
 | D1 | All reports read through Dapper over `money.vLedger` / `money.vMonthlyCategory`. No report logic in EF. |
 | D2 | Every report takes a period: AD month, BS month, custom range, or "budget month" (per `HouseholdSettings.BudgetMonthMode`). The server turns it into an AD `[from, to]` range. |
 | D3 | Transfers never count as income or expense. Adjustments are shown separately. |
-| D4 | Charts with chart.js; every chart has a table view toggle (accessibility + export). |
+| D4 | Every chart has its numbers in text or a table beside it (accessibility + export). The dashboard's two charts are drawn as SVG by the app; chart.js is added only when a chart needs more than that (changed 2026-12-30). |
 | D5 | **Scope switch** on every report and the dashboard: **Household** (Shared accounts + my Private) or **Just me** (accounts I own). Default from `UserSettings.DefaultReportScope`. All queries go through `money.VisibleLedger` (CONVENTIONS Rule 2). |
 | D7 | The dashboard's month figures leave out accounts that don't count in net worth, so all figures side by side are about the same accounts (2026-12-29). They follow the calendar on a page left open past midnight. |
 | D6 | New report **Spending by member**: Shared-account spending grouped by "added by". Never includes Private rows. |

@@ -8,15 +8,17 @@ import DualDate from '@/components/DualDate.vue'
 import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { accountsApi, entriesApi, reportsApi } from '@/api/money'
-import CategoryBars from '@/components/CategoryBars.vue'
+import DailySpend from '@/components/DailySpend.vue'
+import SpendDoughnut from '@/components/SpendDoughnut.vue'
 import type { EntryList as EntryPage, NetWorth, Report } from '@/api/types'
 import { useToday } from '@/composables/useToday'
 import { useAuthStore } from '@/stores/auth'
 import { useMoneyStore } from '@/stores/money'
 import { usePreferencesStore } from '@/stores/preferences'
-import { periodRange } from '@/utils/dates'
+import { dailyExpense } from '@/utils/charts'
+import { periodRange, toYmd } from '@/utils/dates'
 import { parseError } from '@/utils/problem'
-import { rollUp } from '@/utils/reports'
+import { addMoney, previousRange, rollUp } from '@/utils/reports'
 
 const auth = useAuthStore()
 const money = useMoneyStore()
@@ -32,8 +34,20 @@ const worth = ref<NetWorth | null>(null)
 const month = ref<EntryPage | null>(null)
 const recent = ref<EntryPage | null>(null)
 const spending = ref<Report | null>(null)
-/** The five largest; the Reports page has the rest. */
-const top = computed(() => rollUp(spending.value?.expenseByCategory ?? [], money.categories).slice(0, 5))
+const lastMonth = ref<Report | null>(null)
+const slices = computed(() => rollUp(spending.value?.expenseByCategory ?? [], money.categories))
+
+/** This month up to today (the days ahead aren't zero spending, they haven't happened) and all of last month. */
+const daily = computed(() => {
+  const now = periodRange('thisMonth', today.value)
+  const before = previousRange('thisMonth', today.value)!
+  return {
+    current: dailyExpense(spending.value?.days ?? [], now.from!, toYmd(today.value)),
+    previous: dailyExpense(lastMonth.value?.days ?? [], before.from, before.to),
+  }
+})
+const accounts = computed(() => money.accounts.filter((a) => prefs.settings.defaultReportScope !== 'Me' || a.isMine))
+const saved = computed(() => addMoney([month.value?.sumIncome ?? 0, -(month.value?.sumExpense ?? 0)]))
 const error = ref('')
 const addingAccount = ref(false)
 
@@ -43,18 +57,21 @@ async function load() {
   error.value = ''
   try {
     const range = periodRange('thisMonth', today.value)
-    const [w, m, r, s] = await Promise.all([
+    const scope = prefs.settings.defaultReportScope
+    const [w, m, r, s, p] = await Promise.all([
       accountsApi.netWorth(prefs.settings.defaultReportScope),
       // Only its totals are shown, for the same accounts as the net worth beside them.
       entriesApi.list({ ...range, scope: prefs.settings.defaultReportScope, netWorthOnly: true, pageSize: 1 }),
       entriesApi.list({ pageSize: 8 }),
-      reportsApi.get({ from: range.from!, to: range.to!, scope: prefs.settings.defaultReportScope, netWorthOnly: true }),
+      reportsApi.get({ from: range.from!, to: range.to!, scope, netWorthOnly: true }),
+      reportsApi.get({ ...previousRange('thisMonth', today.value)!, scope, netWorthOnly: true }),
     ])
     if (mine !== latest) return
     worth.value = w
     month.value = m
     recent.value = r
     spending.value = s
+    lastMonth.value = p
   } catch (e) {
     if (mine === latest) error.value = parseError(e).message
   }
@@ -101,14 +118,37 @@ function retry() {
           <span class="muted">Out this month</span>
           <MoneyText class="big" :amount="month.sumExpense" :currency="month.currency" tone="out" />
         </RouterLink>
+        <RouterLink :to="{ name: 'reports' }" class="card">
+          <span class="muted">Saved{{ month.sumIncome > 0 ? ` · ${Math.round((saved / month.sumIncome) * 100)}% of income` : '' }}</span>
+          <MoneyText class="big" :amount="saved" :currency="month.currency" tone="balance" />
+        </RouterLink>
       </div>
 
-      <template v-if="spending && top.length">
-        <div class="head">
-          <h2>Where it went this month</h2>
-          <RouterLink :to="{ name: 'reports' }">All reports</RouterLink>
+      <div class="charts">
+        <div v-if="spending && slices.length" class="card">
+          <div class="head">
+            <h2>Where it went this month</h2>
+            <RouterLink :to="{ name: 'reports' }">All reports</RouterLink>
+          </div>
+          <SpendDoughnut :slices="slices" :total="spending.expense" :currency="spending.currency" />
         </div>
-        <CategoryBars :slices="top" :total="spending.expense" :currency="spending.currency" />
+        <div v-if="spending && (spending.expense > 0 || (lastMonth?.expense ?? 0) > 0)" class="card">
+          <div class="head"><h2>Daily spending</h2></div>
+          <DailySpend :current="daily.current" :previous="daily.previous" :currency="spending.currency" />
+        </div>
+      </div>
+
+      <template v-if="accounts.length">
+        <div class="head">
+          <h2>Accounts</h2>
+          <RouterLink :to="{ name: 'accounts' }">Manage</RouterLink>
+        </div>
+        <ul class="accounts">
+          <li v-for="a in accounts" :key="a.id">
+            <RouterLink :to="{ name: 'account', params: { id: a.id } }">{{ a.name }}</RouterLink>
+            <MoneyText :amount="a.balance" :currency="a.currency" tone="balance" />
+          </li>
+        </ul>
       </template>
 
       <div class="head">
@@ -153,6 +193,36 @@ function retry() {
 .muted {
   color: var(--p-text-muted-color);
   font-size: 0.875rem;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+
+.charts > .card {
+  min-width: 0;
+}
+
+.charts .head {
+  margin: 0 0 0.75rem;
+}
+
+.accounts {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.accounts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .start {
