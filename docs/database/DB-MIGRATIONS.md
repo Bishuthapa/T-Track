@@ -2,11 +2,11 @@
 
 ## Model
 - One `AppDbContext`, EF Core code-first. Migrations in `TTrack.API/Platform/Data/Migrations/`.
-- SQL views live as `.sql` files in `Database/Views/` and are applied by a migration via `migrationBuilder.Sql(File.ReadAllText(...))` — change a view = new migration that re-runs `CREATE OR ALTER VIEW`.
+- SQL views live as `.sql` files in `Database/Views/`, embedded in the API and applied by a migration via `migrationBuilder.RunSqlFile("vLedger_v1.sql")` (wraps the text in `EXEC` because `CREATE VIEW` must be alone in its batch, also inside the idempotent script). **Never edit an applied file** — add `_v2` and a new migration.
 - Dev: `dotnet ef database update` against LocalDB. Prod: migrations applied by an idempotent script (`dotnet ef migrations script --idempotent`) during deploy, never `Database.Migrate()` at startup in prod.
 
 ## Seed data
-- Category seed runs **per user at registration** (service code), not in migrations — it's user data.
+- Category seed runs **per household at registration** (service code), not in migrations — it's user data.
 - System lookup values (enums) are C# enums stored as `tinyint`; no lookup tables.
 
 ## Pre-push checklist (copied from BISage traps)
