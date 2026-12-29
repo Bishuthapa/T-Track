@@ -17,7 +17,6 @@ An account is anywhere money sits: cash in pocket, a bank account, an eSewa/Khal
 | D7 | Changing Private → Shared reveals its whole history; the screen warns before saving. Shared → Private only by its owner and only if no other member has recorded on it. |
 | D8 | Net worth: **Household** = all Shared accounts + my Private ones; **Just me** = accounts I own. Money lent counts as a receivable when the household setting `IncludeLoansInNetWorth` is on (default on — decision Q5). |
 | D3a | Per-account currency confirmed (decision Q7). Net worth in v1 sums only home-currency accounts and lists foreign-currency balances separately (no FX). |
-
 | D9 | **Who manages a Shared account:** the person who owns the account or the household Owner can rename, edit or archive it. Only the account's own owner can change Shared/Private. Other members record on it but get 403 on its settings. |
 | D10 | Opening balance and date can be corrected later (they are inputs, not a derived balance). The date can't be moved past the first recorded entry. A debt (credit card, loan) is a **negative** balance; the form asks "How much do you owe?" and stores the minus. |
 | D11 | An account with no entries at all can be deleted (soft); with entries it can only be archived. Entries touching an archived account can't be added, changed, deleted or restored — unarchive first. |
