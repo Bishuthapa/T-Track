@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { onSessionChange } from '@/api/client'
+import { onIdentityChange, onSessionChange } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -50,6 +50,9 @@ router.beforeEach(async (to) => {
 router.afterEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} · T-Track` : 'T-Track'
 })
+
+// Someone else signed in from another tab of this browser: start over as them, with nothing of the first person left.
+onIdentityChange(() => window.location.assign('/'))
 
 // When the session ends while someone is on a signed-in screen (refresh token expired, member deactivated, signed out
 // in another tab), go to sign-in at once instead of leaving a page where every action fails. Coming back after

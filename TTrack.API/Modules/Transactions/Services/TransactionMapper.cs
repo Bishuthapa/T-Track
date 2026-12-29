@@ -21,7 +21,7 @@ public sealed class TransactionMapper(AppDbContext db) : ITransactionMapper
             .Where(f => f.FeeForTransactionId != null && transferIds.Contains(f.FeeForTransactionId.Value))
             .ToDictionaryAsync(f => f.FeeForTransactionId!.Value, f => f.Amount, ct);
 
-        return entries.Select(t =>
+        return entries.Where(IsVisible).Select(t =>
         {
             var from = accounts.GetValueOrDefault(t.AccountId);
             var to = t.ToAccountId is { } toId ? accounts.GetValueOrDefault(toId) : null;
@@ -38,11 +38,14 @@ public sealed class TransactionMapper(AppDbContext db) : ITransactionMapper
                 hidden ? null : t.ToAmount, hidden || t.ToAmount is null ? null : to!.Currency,
                 t.CategoryId, t.CategoryId is { } c ? categories.GetValueOrDefault(c) : null,
                 t.Payee, hidden ? null : t.Note, t.AdjustmentDirection,
-                hidden ? null : fees.TryGetValue(t.Id, out var fee) ? fee : null,
+                fees.TryGetValue(t.Id, out var fee) ? fee : null, // filtered too: visible only when the account that paid it is
                 t.FeeForTransactionId,
                 members.GetValueOrDefault(t.CreatedByUserId, ""),
                 hidden,
                 CanEdit: !hidden && t.FeeForTransactionId is null && !from!.IsArchived && to?.IsArchived != true);
         }).ToList();
+
+        // An account can turn private between the caller's query and this one. Then the entry isn't theirs to see.
+        bool IsVisible(Transaction t) => accounts.ContainsKey(t.AccountId) || (t.ToAccountId is { } to && accounts.ContainsKey(to));
     }
 }

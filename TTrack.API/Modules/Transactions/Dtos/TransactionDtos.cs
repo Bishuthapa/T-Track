@@ -23,7 +23,7 @@ public sealed record SaveTransactionRequest(
 
 /// <summary>
 /// One entry as the caller may see it. When <paramref name="IsPartlyHidden"/>, one side is another member's Private
-/// account: that side's id/name is null, and the note and fee are withheld (TRANSACTIONS D9).
+/// account: that side's id/name is null, and the note is withheld (TRANSACTIONS D9).
 /// </summary>
 public sealed record TransactionDto(
     int Id,
