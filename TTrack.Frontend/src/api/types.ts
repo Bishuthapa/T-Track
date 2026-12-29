@@ -82,3 +82,129 @@ export interface Problem {
   status?: number
   errors?: Record<string, string[]>
 }
+
+// ---- Money (Phase 1) ----
+
+export type AccountType = 'Cash' | 'Bank' | 'DigitalWallet' | 'CreditCard' | 'Loan' | 'Other'
+export type Visibility = 'Shared' | 'Private'
+export type CategoryKind = 'Income' | 'Expense'
+export type TransactionType = 'Income' | 'Expense' | 'Transfer' | 'Adjustment'
+export type AdjustmentDirection = 'Increase' | 'Decrease'
+
+export interface SaveAccount {
+  name: string
+  type: AccountType
+  institution: string | null
+  currency: string
+  /** A debt is negative. */
+  openingBalance: number
+  openingDate: string
+  includeInNetWorth: boolean
+  visibility: Visibility
+  confirmShare?: boolean
+}
+
+export interface Account extends Omit<SaveAccount, 'confirmShare'> {
+  id: number
+  isArchived: boolean
+  ownerName: string
+  isMine: boolean
+  canManage: boolean
+  balance: number
+}
+
+export interface AccountDetail {
+  account: Account
+  monthIn: number
+  monthOut: number
+  /** False once it ever had an entry, deleted ones included: then it can only be archived. */
+  canDelete: boolean
+}
+
+export interface NetWorth {
+  currency: string
+  total: number
+  owned: number
+  owed: number
+  otherCurrencies: { currency: string; total: number }[]
+}
+
+export interface Category {
+  id: number
+  name: string
+  kind: CategoryKind
+  parentId: number | null
+  isArchived: boolean
+}
+
+export interface SaveEntry {
+  type: TransactionType
+  date: string
+  amount: number
+  accountId: number
+  toAccountId?: number | null
+  toAmount?: number | null
+  categoryId?: number | null
+  payee?: string | null
+  note?: string | null
+  adjustmentDirection?: AdjustmentDirection | null
+  feeAmount?: number | null
+  clientRequestId?: string
+}
+
+/** One entry as I may see it. isPartlyHidden: one side is someone else's private account, so its name is null. */
+export interface Entry {
+  id: number
+  type: TransactionType
+  date: string
+  amount: number
+  currency: string
+  accountId: number | null
+  accountName: string | null
+  toAccountId: number | null
+  toAccountName: string | null
+  toAmount: number | null
+  toCurrency: string | null
+  categoryId: number | null
+  categoryName: string | null
+  payee: string | null
+  note: string | null
+  adjustmentDirection: AdjustmentDirection | null
+  feeAmount: number | null
+  feeForTransactionId: number | null
+  addedBy: string
+  isPartlyHidden: boolean
+  canEdit: boolean
+}
+
+export interface EntryList {
+  items: Entry[]
+  total: number
+  sumIncome: number
+  sumExpense: number
+  currency: string
+}
+
+export interface LedgerPage {
+  items: { entry: Entry; signedAmount: number; balance: number }[]
+  total: number
+}
+
+export interface EntryFilter {
+  from?: string
+  to?: string
+  accountId?: number | null
+  categoryId?: number | null
+  type?: TransactionType | null
+  q?: string
+  /** Me = only entries touching an account I own. */
+  scope?: ReportScope
+  page?: number
+  pageSize?: number
+}
+
+export interface PayeeSuggestion {
+  name: string
+  type: TransactionType
+  categoryId: number | null
+}

@@ -41,7 +41,7 @@ public sealed class ApiFixture : IAsyncLifetime
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.SqlServer,
-            SchemasToInclude = ["dbo", "auth"],
+            SchemasToInclude = ["dbo", "auth", "money"],
             TablesToIgnore = [new Table("__EFMigrationsHistory")],
         });
     }

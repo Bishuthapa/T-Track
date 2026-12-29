@@ -32,7 +32,7 @@ T-Track/
 ├── TTrack.API.Tests/          ← xunit integration + unit tests
 ├── TTrack.Frontend/           ← Vue 3 + Vite + PrimeVue 4 + Pinia
 ├── TTrack.Mobile/             ← (Phase 7) Vue 3 + Capacitor 8 quick-add app
-├── TTrack.NepaliCalendar/     ← AD ⇄ BS conversion (ported from BISage.NepaliCalendar)
+├── TTrack.NepaliCalendar/     ← AD ⇄ BS conversion (own code)
 ├── Database/                  ← seed data, SQL views used by reports
 ├── e2e/                       ← Playwright
 └── docs/                      ← all engineering docs (see docs/README.md)
@@ -65,6 +65,11 @@ Once per clone: `git config core.hooksPath .githooks` (blocks direct pushes to `
 | Errors → ProblemDetails, FluentValidation filter | `Platform/Errors/` |
 | Auth (register, login, refresh rotation) | `Platform/Auth/AuthService.cs` |
 | Household, members, invites, settings | `Platform/Household/HouseholdService.cs` |
+| Balances, running balance (Dapper over the ledger) | `Modules/Accounts/Queries/LedgerQueries.cs`, `Database/Views/*_v1.sql` (never edit an applied file) |
+| Recording money: rules, fees, undo, safe retries | `Modules/Transactions/Services/TransactionService.cs` |
+| Making changes to an account and its entries take turns | `Platform/Data/RowLocks.cs` — lock first, then read, then check, then save |
+| Hiding someone's private side — the only way an entry leaves the API | `Modules/Transactions/Services/TransactionMapper.cs` |
+| Entry form, shared money state | `TTrack.Frontend/src/components/EntryDialog.vue`, `stores/money.ts` (`revision` = reload) |
 | Test family (Owner + Member), API fixture | `TTrack.API.Tests/Infrastructure/` |
 | Frontend API client (one shared refresh) | `TTrack.Frontend/src/api/client.ts` |
 | Form errors + per-form spinner | `TTrack.Frontend/src/composables/useForm.ts` |
@@ -93,7 +98,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 0 — Foundation: built (2026-11-30), on `develop` (PR #1, CI green) with Round 2 review fixes following.** One exit criterion left, an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 1 — Accounts & Transactions**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-0--foundation).
+**Phase 1 — Accounts & Transactions: built (2026-12-29), on `feature/integration`**, FULL review done (Round 3), PR into `develop` is next. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
 
 ## Module status tracking
 

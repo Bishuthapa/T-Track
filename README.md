@@ -8,7 +8,7 @@ Personal money tracker. Accounts and wallets (cash, bank, eSewa, Khalti, cards),
 - Project reference (read first): [CLAUDE.md](CLAUDE.md)
 - All docs: [docs/README.md](docs/README.md)
 
-Status: **Phase 0 built** — sign-in, household with invite codes, members and settings, AD/BS dates. Accounts and transactions come next (Phase 1).
+Status: **Phase 1 built** — accounts with live balances, income, expenses, transfers, net worth, on top of sign-in and a shared household. Categories you can edit and reports come next (Phase 2).
 
 ```powershell
 cd TTrack.API; dotnet run
