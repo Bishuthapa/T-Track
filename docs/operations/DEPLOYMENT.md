@@ -54,11 +54,22 @@ Run `scripts/deploy.ps1 -Tier staging|prod` from an Administrator PowerShell. It
 - `scripts/restore.ps1 -Database <name> -File <backup>` checks the file, asks, stops the service, restores and starts it. It also restores under another name: production's backup into `TTrack_Staging` for UAT, or into a scratch database for the monthly test.
 - The deploy copies these scripts to `C:\TTrack\scripts`.
 
-**Going back by hand** (only when the deploy says that putting the previous version back failed), as Administrator:
-1. `Stop-Service TTrack` (staging: `TTrack-Staging`).
-2. In `C:\TTrack\prod`: rename `app` to `app-failed`, then `app-prev` to `app`. Skip this if `app` contains `deployed-ok.txt`: that is a version that worked.
-3. `C:\TTrack\scripts\restore.ps1 -Database TTrack -File <the backup the deploy named>`.
-4. `Start-Service TTrack`, then open `/health`.
+### Going back by hand
+
+As Administrator, for `prod` / `TTrack` (staging: `staging` / `TTrack-Staging` / `TTrack_Staging`). Two cases need it:
+
+- **The update turned Healthy but doesn't work**, for example nobody can save. `/health` only checks that the app runs and reaches its database.
+- **The deploy says so**: putting the previous version back failed, or an earlier deploy was cut off.
+
+Everything saved since the backup you go back to disappears from the app. Step 2 keeps a copy of it.
+
+1. `Stop-Service TTrack`. Wait until `TTrack.API.exe` is gone from Task Manager (staging and production use the same name; the path tells them apart).
+2. `C:\TTrack\scripts\backup.ps1 -Database TTrack -Label before-going-back`
+3. In `C:\TTrack\prod`, put the previous version back: delete `app-failed` if it exists, rename `app` to `app-failed`, then `app-prev` to `app`. **Skip this step if the deploy failed and `app` contains `deployed-ok.txt`**: that is already the version that worked. After an update that turned Healthy, don't skip it: the broken version has that file too.
+4. `C:\TTrack\scripts\restore.ps1 -Database TTrack -File <backup>`. If putting back failed, use the backup the deploy named (none named: skip this step, the data wasn't touched). In the other cases the file is named in `app\data-backup.txt`.
+5. `Set-Service TTrack -StartupType Automatic` (a deploy switches it off while it works), then `Start-Service TTrack` and open `/health`.
+
+A deploy that was cut off (window closed, power cut) leaves the service switched off. Run the deploy again first; go back by hand only if that fails too.
 
 ## Who can read what on the PC
 

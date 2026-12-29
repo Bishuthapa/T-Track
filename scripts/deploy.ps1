@@ -44,6 +44,7 @@ $appDir = Join-Path $tierDir 'app'
 $prevDir = Join-Path $tierDir 'app-prev'
 $failedDir = Join-Path $tierDir 'app-failed'
 $okFile = Join-Path $appDir 'deployed-ok.txt' # written once a build has proved healthy
+$dataFile = 'data-backup.txt' # inside app-prev: the backup with the data that belongs to that version
 $backupDir = Join-Path $Root 'backups'
 $toolsDir = Join-Path $Root 'scripts'
 $account = "NT SERVICE\$($t.Service)"
@@ -66,10 +67,17 @@ function Wait-Healthy {
   return $false
 }
 
+# Disabled while we work on it: otherwise Windows restarts a crashed version by itself, or starts a half-finished one
+# after a reboot.
 function Stop-Tier {
-  if ((Get-Service -Name $t.Service -ErrorAction SilentlyContinue).Status -in $null, 'Stopped') { return }
-  Stop-Service $t.Service
-  (Get-Service $t.Service).WaitForStatus('Stopped', '00:00:30')
+  if (-not (Get-Service -Name $t.Service -ErrorAction SilentlyContinue)) { return }
+  Set-Service $t.Service -StartupType Disabled
+  Stop-ServiceFully $t.Service
+}
+
+function Start-Tier {
+  Set-Service $t.Service -StartupType Automatic
+  Start-Service $t.Service
 }
 
 # ---- 0. Preflight -------------------------------------------------------------------------------------------
@@ -140,6 +148,7 @@ try {
   Do-Step 'app -> app-prev, publish-new -> app' {
     if (Test-Path $okFile) {
       if (Test-Path $prevDir) { Remove-Item $prevDir -Recurse -Force }
+      Set-Content -Path (Join-Path $appDir $dataFile) -Value $script:backupFile
       Move-Item $appDir $prevDir
       $script:rotated = $true
     }
@@ -156,14 +165,13 @@ try {
   Step "Windows service $($t.Service) as $account"
   if (-not $service) {
     Do-Step 'create service' {
-      New-Service -Name $t.Service -BinaryPathName "`"$(Join-Path $appDir 'TTrack.API.exe')`"" -DisplayName "T-Track ($Tier)" -StartupType Automatic | Out-Null
+      New-Service -Name $t.Service -BinaryPathName "`"$(Join-Path $appDir 'TTrack.API.exe')`"" -DisplayName "T-Track ($Tier)" -StartupType Disabled | Out-Null
       Invoke-Native 'service account' { & sc.exe config $t.Service obj= $account | Out-Null }
       Invoke-Native 'service restarts' { & sc.exe failure $t.Service reset= 86400 actions= restart/5000/restart/30000// | Out-Null }
     }
   }
   Do-Step "SQL login + db_datareader/db_datawriter for $account" {
-    Invoke-Sql $SqlServer "IF SUSER_ID(N'$account') IS NULL CREATE LOGIN [$account] FROM WINDOWS;"
-    Invoke-Sql $SqlServer "IF USER_ID(N'$account') IS NULL CREATE USER [$account] FOR LOGIN [$account]; ALTER ROLE db_datareader ADD MEMBER [$account]; ALTER ROLE db_datawriter ADD MEMBER [$account];" $t.Database
+    Grant-DatabaseAccess $SqlServer $t.Database $account
   }
   Do-Step 'folder rights: read app, write logs' {
     Invoke-Native 'read app' { & icacls $appDir /grant "${account}:(OI)(CI)RX" /T /Q | Out-Null }
@@ -194,7 +202,7 @@ try {
 
   Step 'Start and check /health'
   $started = $true
-  Do-Step "start $($t.Service)" { Start-Service $t.Service }
+  Do-Step "start $($t.Service)" { Start-Tier }
   if (-not $DryRun -and -not (Wait-Healthy)) { throw '/health did not turn Healthy.' }
   Do-Step 'mark this build as working' { Set-Content -Path $okFile -Value "$commit $(Get-Date -Format s)" }
 }
@@ -211,15 +219,23 @@ catch {
       Move-Item $prevDir $appDir
       if ($migrating) {
         if ($started) { # it ran for a moment, so keep whatever was saved then
-          & (Join-Path $PSScriptRoot 'backup.ps1') -Database $t.Database -BackupDir $backupDir -SqlServer $SqlServer -Label "failed-$commit" | Out-Null
+          try { & (Join-Path $PSScriptRoot 'backup.ps1') -Database $t.Database -BackupDir $backupDir -SqlServer $SqlServer -Label "failed-$commit" | Out-Null }
+          catch { Write-Host "Going on without that extra backup: $_" -ForegroundColor Yellow } # must not keep the family offline
         }
         & (Join-Path $PSScriptRoot 'restore.ps1') -Database $t.Database -File $backupFile -SqlServer $SqlServer -Confirm:$false
       }
     }
     if ($service -and (Test-Path $okFile)) {
-      Start-Service $t.Service
+      Start-Tier
       if (-not (Wait-Healthy)) { throw 'the previous version does not start either' }
       Write-Host "The previous version is running again. Logs of the failed one: $failedDir\logs" -ForegroundColor Yellow
+    }
+    elseif (Test-Path $prevDir) {
+      # An earlier deploy was cut off after the swap. Not undone by itself: people may have used that version since.
+      $data = Get-Content (Join-Path $prevDir $dataFile) -ErrorAction SilentlyContinue
+      Write-Host "$($t.Service) is off. An earlier deploy was cut off, so this one had no working version to put back." -ForegroundColor Red
+      Write-Host "The last version that worked: $prevDir. Its data: $data" -ForegroundColor Red
+      Write-Host "To go back to it: DEPLOYMENT.md, 'Going back by hand'." -ForegroundColor Red
     }
     else { Write-Host "Nothing was running before, so nothing was put back. Logs: $appDir\logs" -ForegroundColor Yellow }
   }
