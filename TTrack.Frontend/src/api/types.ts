@@ -117,6 +117,8 @@ export interface AccountDetail {
   account: Account
   monthIn: number
   monthOut: number
+  /** False once it ever had an entry, deleted ones included: then it can only be archived. */
+  canDelete: boolean
 }
 
 export interface NetWorth {
@@ -195,6 +197,8 @@ export interface EntryFilter {
   categoryId?: number | null
   type?: TransactionType | null
   q?: string
+  /** Me = only entries touching an account I own. */
+  scope?: ReportScope
   page?: number
   pageSize?: number
 }

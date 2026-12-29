@@ -15,6 +15,7 @@ import { accountsApi } from '@/api/money'
 import type { AccountDetail, LedgerPage } from '@/api/types'
 import { useMoneyStore } from '@/stores/money'
 import { accountType } from '@/utils/accountTypes'
+import { lastPageStart } from '@/utils/paging'
 import { parseError } from '@/utils/problem'
 
 const PAGE = 50
@@ -41,6 +42,11 @@ async function load() {
   try {
     const [d, l] = await Promise.all([accountsApi.get(id.value), accountsApi.ledger(id.value, first.value / PAGE + 1, PAGE)])
     if (mine !== latest) return
+    const back = lastPageStart(l.items.length, l.total, PAGE)
+    if (back !== null) {
+      first.value = back // reloads through the watcher below
+      return
+    }
     detail.value = d
     ledger.value = l
   } catch (e) {
@@ -119,8 +125,8 @@ function remove() {
             <template v-if="account.canManage">
               <Button v-if="!account.isArchived" label="Edit" severity="secondary" outlined @click="editing = true" />
               <Button v-if="account.isArchived" label="Unarchive" severity="secondary" outlined :loading="busy" @click="unarchive" />
-              <Button v-else-if="ledger.total" label="Archive" severity="secondary" text :loading="busy" @click="archive()" />
-              <Button v-else label="Delete" severity="danger" text :loading="busy" @click="remove" />
+              <Button v-else-if="detail.canDelete" label="Delete" severity="danger" text :loading="busy" @click="remove" />
+              <Button v-else label="Archive" severity="secondary" text :loading="busy" @click="archive()" />
             </template>
           </div>
         </div>
