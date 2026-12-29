@@ -16,7 +16,7 @@ public sealed class Session(HttpClient client, CookieContainer cookies, AuthResp
 
     /// <summary>The current raw refresh token from this session's cookie jar.</summary>
     public string RefreshToken =>
-        cookies.GetCookies(new Uri("https://localhost/api/v1/auth"))[AuthController.RefreshCookie]?.Value ?? "";
+        cookies.GetCookies(new Uri("https://localhost/api/v1/auth"))[Family.RefreshCookie]?.Value ?? "";
     public AuthResponse Auth { get; private set; } = auth;
     public MeDto Me => Auth.User;
 
@@ -33,6 +33,8 @@ public sealed class Session(HttpClient client, CookieContainer cookies, AuthResp
 /// </summary>
 public static class Family
 {
+    public static readonly string RefreshCookie = new AuthOptions().RefreshCookieName;
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() },

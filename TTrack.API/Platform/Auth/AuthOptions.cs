@@ -22,4 +22,9 @@ public sealed class AuthOptions
     /// <summary>Requests per minute per IP on /api/v1/auth/*.</summary>
     public int RateLimitPerMinute { get; set; } = 10;
     public int InviteValidHours { get; set; } = 48;
+    /// <summary>
+    /// Browsers don't separate cookies by port, so staging and production on the same PC need different names;
+    /// with one name, signing in to either would sign you out of the other. deploy.ps1 sets it.
+    /// </summary>
+    public string RefreshCookieName { get; set; } = "ttrack_refresh";
 }
