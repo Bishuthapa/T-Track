@@ -22,9 +22,8 @@ Household ─┬─ HouseholdMember ── AspNetUsers ── UserSettings (1:1,
            ├─ HouseholdInvite
            ├─ Account (OwnerUserId, Visibility) ───┐
            ├─ Category (self-ref, household-wide)  │
-           ├─ Payee                                │
            ├─ Tag ── TransactionTag                │
-           ├─ Transaction ─────────────────────────┘ (AccountId, ToAccountId?, CategoryId?, PayeeId?, RecurringRuleId?, LoanId?, GoalId?)
+           ├─ Transaction ─────────────────────────┘ (AccountId, ToAccountId?, CategoryId?, RecurringRuleId?, LoanId?, GoalId?)
            ├─ Budget ── BudgetLine (Scope: Household | Personal)
            ├─ RecurringRule ── RecurringOccurrence
            ├─ Person ── Loan (OwnerUserId, Visibility)
@@ -53,10 +52,12 @@ Household ─┬─ HouseholdMember ── AspNetUsers ── UserSettings (1:1,
 ### `money.Category`
 Household-wide (everyone shares one tree). `Name` (60), `Kind` (Income | Expense), `ParentId` null (max depth 2), `Color`, `Icon`, `IsArchived`, `IsSystem`. Unique `(HouseholdId, ParentId, Name)`.
 
-### `money.Payee`, `money.Tag`, `money.TransactionTag`
-Household-wide. Payee: `Name`, `DefaultCategoryId`. Tag: `Name` unique per household.
+### `money.Tag`, `money.TransactionTag` (Phase 2)
+Household-wide. Tag: `Name` unique per household. There is no Payee table (TRANSACTIONS D6).
 
-### `money.Transaction`
+### `money.Transactions`
+Plural because `TRANSACTION` is a reserved SQL word (portable SQL, Rule 13).
+
 | Column | Type | Notes |
 |---|---|---|
 | `Type` | smallint | Income, Expense, Transfer, Adjustment |
@@ -66,11 +67,12 @@ Household-wide. Payee: `Name`, `DefaultCategoryId`. Tag: `Name` unique per house
 | `ToAccountId` | int null | transfer only, ≠ `AccountId` |
 | `ToAmount` | decimal(19,4) null | cross-currency transfer only |
 | `CategoryId` | int null | required for Income/Expense |
-| `PayeeId` | int null | |
+| `AdjustmentDirection` | int null | Increase / Decrease, Adjustment only |
+| `Payee` | nvarchar(100) null | free text, Income/Expense only |
+| `FeeForTransactionId` | int null | set on the fee row of a transfer |
 | `Note` | nvarchar(500) | |
-| `RecurringRuleId`, `LoanId`, `GoalId`, `ImportBatchId` | int null | links |
-| `ImportHash` | char(64) null | duplicate detection |
-| `ClientRequestId` | uniqueidentifier null | unique `(HouseholdId, ClientRequestId)` where not null |
+| `RecurringRuleId`, `LoanId`, `GoalId`, `ImportBatchId`, `ImportHash` | | added by the phase that uses them |
+| `ClientRequestId` | uniqueidentifier null | unique `(HouseholdId, CreatedByUserId, ClientRequestId)` where not null |
 
 No visibility column: a transaction is visible if its account is (transfers: per side — CONVENTIONS Rule 2).
 Indexes: `(HouseholdId, Date DESC)`, `(HouseholdId, AccountId, Date)`, `(HouseholdId, ToAccountId, Date)` filtered not null, `(HouseholdId, CategoryId, Date)`.
@@ -98,4 +100,4 @@ Profile: `AccountId`, column map JSON, date format, sign convention. Batch: file
 - `money.VisibleLedger(@HouseholdId, @UserId, @Scope)` — the **only** entry point for reports: filters household, hides other members' private rows, and applies scope (Household = Shared accounts + my Private; Me = accounts I own). Implemented as an inline table-valued function on SQL Server (a SQL function in PostgreSQL — Rule 13 dialect note).
 - `money.vMonthlyCategory`, `money.vAccountDaily` — built on `vLedger`; always queried through a `VisibleLedger` join.
 
-Views/functions are created by EF migration from the `.sql` files.
+Views/functions are created by EF migration from the `.sql` files. **Files are versioned and never edited** (`vLedger_v1.sql`): an old migration must replay on a fresh database exactly as it first ran. A change = a new `_v2` file + a new migration.

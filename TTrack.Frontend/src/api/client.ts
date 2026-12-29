@@ -17,6 +17,8 @@ declare module 'axios' {
 export const api = axios.create({ baseURL: '/api/v1', withCredentials: true })
 
 let accessToken: string | null = null
+let userId: string | null = null
+let switched = false
 const listeners = new Set<(auth: AuthResponse | null) => void>()
 
 /** Called with the new session after sign-in / refresh, and with null when the session is gone. */
@@ -27,7 +29,19 @@ export function onSessionChange(listener: (auth: AuthResponse | null) => void): 
 
 export function setSession(auth: AuthResponse | null): void {
   accessToken = auth?.accessToken ?? null
+  userId = auth?.user.userId ?? null
+  switched = false
   listeners.forEach((l) => l(auth))
+}
+
+let identityChanged: () => void = () => undefined
+
+/**
+ * What to do when a refresh comes back as a DIFFERENT person: the refresh cookie is shared by all tabs, so someone
+ * else signed in from another one. The app reloads (router/index.ts), which clears every screen and store at once.
+ */
+export function onIdentityChange(handler: () => void): void {
+  identityChanged = handler
 }
 
 let inFlight: Promise<AuthResponse | null> | null = null
@@ -39,6 +53,7 @@ const RETRY_AFTER_ROTATION_MS = 300
  * and sign the user out everywhere).
  */
 export function refreshSession(): Promise<AuthResponse | null> {
+  if (switched) return Promise.resolve(null) // the page is about to reload
   const attempt = () => api.post<AuthResponse>('/auth/refresh', null, { skipAuthRefresh: true })
   inFlight ??= attempt()
     // 409 = another tab refreshed with the same cookie a moment ago; the browser now holds the new cookie. Retry once.
@@ -48,6 +63,13 @@ export function refreshSession(): Promise<AuthResponse | null> {
       return attempt()
     })
     .then((r) => {
+      if (userId && r.data.user.userId !== userId) {
+        // Don't take over the session here: the screens still show the first person's data, and the request that
+        // triggered this must fail rather than be repeated in the second person's name.
+        switched = true
+        identityChanged()
+        return null
+      }
       setSession(r.data)
       return r.data
     })
