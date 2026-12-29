@@ -13,6 +13,7 @@ import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { accountsApi } from '@/api/money'
 import type { AccountDetail, LedgerPage } from '@/api/types'
+import { useToday } from '@/composables/useToday'
 import { useMoneyStore } from '@/stores/money'
 import { accountType } from '@/utils/accountTypes'
 import { lastPageStart } from '@/utils/paging'
@@ -57,7 +58,7 @@ watch(id, () => {
   first.value = 0
   detail.value = null
 })
-watch([id, first, () => money.revision], load, { immediate: true })
+watch([id, first, () => money.revision, useToday()], load, { immediate: true })
 
 /** Runs an account action with its spinner; returns the error to react to, or null when it worked. */
 async function run(action: () => Promise<unknown>) {

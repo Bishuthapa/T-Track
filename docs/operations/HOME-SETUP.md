@@ -57,15 +57,21 @@ The first person to register on **prod** becomes the household owner — do it y
 
 ## 4. Nightly backup (SQL Express has no SQL Agent)
 
-- [ ] Task Scheduler → Create Task → daily 02:00, "Run whether user is logged on or not", action:
+- [ ] After the first **prod** deploy, in an elevated PowerShell (runs daily at 02:00 as you, also when signed out; on battery too; catches up if the PC was off):
 
 ```powershell
-sqlcmd -S .\SQLEXPRESS -E -C -Q "BACKUP DATABASE [TTrack] TO DISK = N'C:\TTrack\backups\TTrack-nightly.bak' WITH INIT, COMPRESSION"
+Register-ScheduledTask -TaskName 'T-Track nightly backup' -Trigger (New-ScheduledTaskTrigger -Daily -At 2am) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) -Principal (New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U -RunLevel Highest) -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\TTrack\scripts\backup.ps1 -Database TTrack')
 ```
 
-- [ ] Copy `C:\TTrack\backups` to a USB drive or a synced cloud folder (OneDrive / Google Drive) — a backup on the same disk is not a backup.
-- [ ] Once a month: restore the nightly file into a scratch database and open the app against it.
+- [ ] Run it once and look for a new `TTrack-nightly-<date>.bak` in `C:\TTrack\backups`:
+
+```powershell
+Start-ScheduledTask -TaskName 'T-Track nightly backup'
+```
+
+- [ ] As administrator, copy `C:\TTrack\backups` to a USB drive or a synced cloud folder (OneDrive / Google Drive) — a backup on the same disk is not a backup.
+- [ ] Once a month: restore the newest nightly file into a scratch database (`C:\TTrack\scripts\restore.ps1 -Database TTrack_RestoreTest -File <file>`) and open the app against it.
 
 ## Updating later
 
-Merge through the branch flow (BRANCHING.md), then re-run `deploy.ps1` for the tier. Each run backs up the database first and keeps the previous build in `app-prev` for a quick rollback.
+Merge through the branch flow (BRANCHING.md), then re-run `deploy.ps1` for the tier. Each run backs up the database first, and puts the previous version back by itself if the new one doesn't start ([DEPLOYMENT.md](DEPLOYMENT.md#backups-and-restoring)).

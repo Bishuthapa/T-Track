@@ -45,7 +45,9 @@ Sign in · Register (with invite code field) · Settings: Profile, My preference
 - **Refresh rotation is one atomic statement** (Round 2 review): the old token is marked revoked *and* given its successor in the same `UPDATE … WHERE RevokedAt IS NULL`. Only one request can win.
   - A token rotated **less than 10 s ago** (it has a successor) answers **409 "retry"**: no new token, nothing revoked, cookie kept. The browser retries once 300 ms later with the cookie the winning tab just set. This is the two-tabs-at-once case.
   - A rotated token that comes back **later**, or any token revoked by sign-out / password change / reuse, is treated as theft: the whole session family is revoked (401).
-  - Only a refused session (401) clears the cookie; a server error never signs the device out.
+  - Only a refused session (401) clears the cookie; a server error never signs the device out. The app follows the same rule: when a refresh gets no answer (PC restarting, no connection), the person stays signed in, keeps what they typed and sees the reason.
+  - **Signing out while the PC can't be reached** signs out on the device at once and is remembered there (`ttrack.signOutPending`). The next time the app is opened it ends the session on the server first, and never resumes it. The sign-in page says so. A new sign-in replaces it.
+  - The cookie's name is a setting (`Auth:RefreshCookieName`): staging and production share one address, and browsers don't separate cookies by port.
 - **Invite codes are claimed with one conditional `UPDATE … WHERE UsedByUserId IS NULL`** (Round 2 review): two people with the same code at once → exactly one joins.
 - **Registering while signed in → 409** ("sign out first").
 - **Expired refresh tokens are deleted** at that person's next sign-in or refresh. Revoked-but-unexpired rows are kept so a replay can still be recognised.

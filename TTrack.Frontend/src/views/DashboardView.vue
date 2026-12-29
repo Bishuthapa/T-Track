@@ -9,6 +9,7 @@ import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { accountsApi, entriesApi } from '@/api/money'
 import type { EntryList as EntryPage, NetWorth } from '@/api/types'
+import { useToday } from '@/composables/useToday'
 import { useAuthStore } from '@/stores/auth'
 import { useMoneyStore } from '@/stores/money'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -18,10 +19,10 @@ import { parseError } from '@/utils/problem'
 const auth = useAuthStore()
 const money = useMoneyStore()
 const prefs = usePreferencesStore()
-const today = new Date()
+const today = useToday()
 
 const greeting = computed(() => {
-  const h = today.getHours()
+  const h = today.value.getHours()
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
 })
 
@@ -39,7 +40,7 @@ async function load() {
     const [w, m, r] = await Promise.all([
       accountsApi.netWorth(prefs.settings.defaultReportScope),
       // Only its totals are shown, for the same accounts as the net worth beside them.
-      entriesApi.list({ ...periodRange('thisMonth', today), scope: prefs.settings.defaultReportScope, pageSize: 1 }),
+      entriesApi.list({ ...periodRange('thisMonth', today.value), scope: prefs.settings.defaultReportScope, netWorthOnly: true, pageSize: 1 }),
       entriesApi.list({ pageSize: 8 }),
     ])
     if (mine !== latest) return
@@ -50,7 +51,7 @@ async function load() {
     if (mine === latest) error.value = parseError(e).message
   }
 }
-watch(() => money.revision, load, { immediate: true })
+watch([() => money.revision, today], load, { immediate: true })
 
 /** This page needs both its own figures and the shared account list. */
 const problem = computed(() => error.value || (money.loaded ? '' : money.loadError))

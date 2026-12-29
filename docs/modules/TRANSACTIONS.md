@@ -24,7 +24,7 @@
 ## API (`/api/v1/transactions`)
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/transactions?from&to&accountId&categoryId&type&q&scope&page&pageSize` | newest first; `{ items, total, sumIncome, sumExpense }`, sums in home currency only; `scope=Me` = entries touching an account I own |
+| GET | `/transactions?from&to&accountId&categoryId&type&q&scope&netWorthOnly&page&pageSize` | newest first; `{ items, total, sumIncome, sumExpense }`, sums in home currency only; `scope=Me` = entries touching an account I own; `netWorthOnly` = leave out accounts that don't count in net worth |
 | GET | `/transactions/{id}` | |
 | POST | `/transactions` | `clientRequestId` optional (idempotent) |
 | PUT | `/transactions/{id}` | |

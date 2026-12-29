@@ -59,6 +59,7 @@ public sealed record TransactionFilter(
     TransactionType? Type = null,
     string? Q = null,
     ReportScope Scope = ReportScope.Household,
+    bool NetWorthOnly = false,
     int Page = 1,
     int PageSize = 50);
 

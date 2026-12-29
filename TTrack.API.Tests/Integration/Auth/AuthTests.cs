@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
@@ -235,7 +236,7 @@ public sealed class AuthTests(ApiFixture fx) : IAsyncLifetime
         var response = await fx.Factory.NewClient().PostAsJsonAsync("/api/v1/auth/register",
             new RegisterRequest("me@example.com", Family.Password, "Me", null, null), Family.Json);
 
-        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(AuthController.RefreshCookie));
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(Family.RefreshCookie));
         cookie.ToLowerInvariant().Should().Contain("httponly").And.Contain("secure").And.Contain("samesite=strict").And.Contain("path=/api/v1/auth");
     }
 
@@ -268,7 +269,7 @@ public sealed class AuthTests(ApiFixture fx) : IAsyncLifetime
 
         // The winner's new token is valid: nothing was revoked by the losers.
         var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
-        var newToken = winner.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(AuthController.RefreshCookie))
+        var newToken = winner.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(Family.RefreshCookie))
             .Split(';')[0].Split('=', 2)[1];
         (await PostWithCookie(fx.Factory.NewClient(), newToken)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -317,10 +318,23 @@ public sealed class AuthTests(ApiFixture fx) : IAsyncLifetime
         (await db.RefreshTokens.CountAsync(t => t.UserId == me.Me.UserId)).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Staging_can_use_its_own_cookie_name_so_it_does_not_sign_production_out()
+    {
+        await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        using var staging = fx.Factory.WithWebHostBuilder(b => b.UseSetting("Auth:RefreshCookieName", "ttrack_refresh_staging"));
+        var client = staging.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("me@example.com", Family.Password), Family.Json);
+
+        login.Headers.GetValues("Set-Cookie").Should().ContainSingle(c => c.StartsWith("ttrack_refresh_staging="));
+        (await client.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.OK); // and it reads it back
+    }
+
     private static Task<HttpResponseMessage> PostWithCookie(HttpClient client, string refreshToken)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
-        request.Headers.Add("Cookie", $"{AuthController.RefreshCookie}={refreshToken}");
+        request.Headers.Add("Cookie", $"{Family.RefreshCookie}={refreshToken}");
         return client.SendAsync(request);
     }
 }

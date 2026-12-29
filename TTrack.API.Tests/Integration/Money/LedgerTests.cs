@@ -188,4 +188,19 @@ public sealed class LedgerTests(ApiFixture fx) : IAsyncLifetime
         (await me.BalanceAsync(usd.Id)).Should().Be(100);
         (await me.BalanceAsync(npr.Id)).Should().Be(13_350);
     }
+
+    [Fact]
+    public async Task Month_totals_can_leave_out_accounts_that_do_not_count_in_net_worth()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var salary = await me.CategoryAsync("Salary");
+        var mine = await me.AddAccountAsync("Mine");
+        var club = await me.AddAccountAsync("Club money", inNetWorth: false);
+        await me.AddAsync(new(TransactionType.Income, MoneyClient.Start, 100, mine.Id, CategoryId: salary));
+        await me.AddAsync(new(TransactionType.Income, MoneyClient.Start, 40, club.Id, CategoryId: salary));
+
+        (await me.NetWorthAsync()).Total.Should().Be(100);
+        (await me.ListAsync("&netWorthOnly=true")).Should().Match<TransactionListDto>(l => l.SumIncome == 100 && l.Total == 1);
+        (await me.ListAsync()).SumIncome.Should().Be(140); // the full list still has everything
+    }
 }
