@@ -159,7 +159,8 @@ function enterOnList(event: KeyboardEvent, picked: unknown) {
 <template>
   <Dialog
     v-model:visible="money.dialogOpen" modal :draggable="false" :header="money.editing ? 'Change entry' : 'Add entry'"
-    :style="{ width: '28rem' }" :breakpoints="{ '480px': '96vw' }" :pt="{ transition: { css: false } }" @show="focusAmount"
+    :style="{ width: '28rem' }" :breakpoints="{ '480px': '96vw' }" :pt="{ transition: { css: false } }"
+    :closable="!saving" :close-on-escape="!saving" @show="focusAmount"
   >
     <Message v-if="money.loaded && !money.accounts.length" severity="info">
       Add an account first, then you can record money in it.
