@@ -34,6 +34,7 @@ const scope = ref<ReportScope>(prefs.settings.defaultReportScope)
 const report = ref<Report | null>(null)
 const before = ref<Report | null>(null)
 const year = ref<Report | null>(null)
+const worth = ref<{ date: string; total: number }[]>([])
 const loading = ref(false)
 const error = ref('')
 
@@ -53,15 +54,19 @@ async function load() {
   error.value = ''
   try {
     const previous = previousRange(period.value, today.value)
-    const [now, prior, twelve] = await Promise.all([
+    // Net worth at each month end; the running month is taken as of today.
+    const ends = months.value.map((m) => (m.to > toYmd(today.value) ? toYmd(today.value) : m.to))
+    const [now, prior, twelve, points] = await Promise.all([
       reportsApi.get({ from, to, scope: scope.value }),
       previous ? reportsApi.get({ ...previous, scope: scope.value }) : null,
       reportsApi.get({ from: months.value[0]!.from, to: months.value.at(-1)!.to, scope: scope.value }),
+      reportsApi.netWorth(ends, scope.value),
     ])
     if (mine !== latest) return
     report.value = now
     before.value = prior
     year.value = twelve
+    worth.value = points
   } catch (e) {
     if (mine === latest) error.value = parseError(e).message
   } finally {
@@ -110,13 +115,31 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
       <CategoryBars v-if="earned.length" :slices="earned" :total="report.income" :currency="report.currency" detailed />
       <p v-else class="muted">No income in this period.</p>
 
+      <template v-if="scope === 'Household' && report.sharedByMember.length">
+        <h2>Shared spending by member</h2>
+        <ul class="plain">
+          <li v-for="m in report.sharedByMember" :key="m.name">
+            <span>{{ m.name }}</span><MoneyText :amount="m.total" :currency="report.currency" />
+          </li>
+        </ul>
+      </template>
+
+      <template v-if="report.topPayees.length">
+        <h2>Top payees</h2>
+        <ul class="plain">
+          <li v-for="p in report.topPayees" :key="p.name">
+            <span>{{ p.name }}</span><MoneyText :amount="p.total" :currency="report.currency" />
+          </li>
+        </ul>
+      </template>
+
       <h2>Last 12 months</h2>
       <table class="flow">
         <thead>
-          <tr><th scope="col">Month</th><th scope="col">In</th><th scope="col">Out</th></tr>
+          <tr><th scope="col">Month</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Net worth</th></tr>
         </thead>
         <tbody>
-          <tr v-for="m in flow" :key="m.from">
+          <tr v-for="(m, i) in flow" :key="m.from">
             <th scope="row">{{ m.label }}</th>
             <td>
               <MoneyText :amount="m.income" :currency="year.currency" />
@@ -126,6 +149,7 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
               <MoneyText :amount="m.expense" :currency="year.currency" />
               <div class="bar out-bar" aria-hidden="true" :style="{ width: `${(m.expense / tallest) * 100}%` }" />
             </td>
+            <td><MoneyText v-if="worth[i]" :amount="worth[i].total" :currency="year.currency" tone="balance" /></td>
           </tr>
         </tbody>
       </table>
@@ -166,7 +190,22 @@ h2 {
   font-size: 1.125rem;
 }
 
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plain li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
 .flow {
+  font-size: 0.875rem;
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;

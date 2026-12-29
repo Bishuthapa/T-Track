@@ -234,4 +234,12 @@ export interface Report {
   incomeByCategory: CategoryTotal[]
   expenseByCategory: CategoryTotal[]
   days: DayTotal[]
+  /** Spending from Shared accounts, by who added it. */
+  sharedByMember: NameTotal[]
+  topPayees: NameTotal[]
+}
+
+export interface NameTotal {
+  name: string
+  total: number
 }

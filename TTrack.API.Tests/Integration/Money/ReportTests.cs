@@ -64,6 +64,38 @@ public sealed class ReportTests(ApiFixture fx) : IAsyncLifetime
         (await ReportAsync(member, "&scope=Me")).Expense.Should().Be(99);
     }
 
+    [Fact]
+    public async Task Spending_by_member_covers_shared_accounts_only_and_payees_are_ranked()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var food = await owner.CategoryAsync("Groceries");
+        var shared = await owner.AddAccountAsync("Shared");
+        var secret = await member.AddAccountAsync("Secret", visibility: Visibility.Private);
+        await owner.AddAsync(new(TransactionType.Expense, Jan1, 10, shared.Id, CategoryId: food, Payee: "Bhatbhateni"));
+        await member.AddAsync(new(TransactionType.Expense, Jan1, 25, shared.Id, CategoryId: food, Payee: "Corner shop"));
+        await member.AddAsync(new(TransactionType.Expense, Jan1, 99, secret.Id, CategoryId: food, Payee: "Surprise"));
+
+        var mine = await ReportAsync(owner);
+        mine.SharedByMember.Select(m => m.Total).Should().Equal(25, 10);
+        mine.TopPayees.Should().Equal(new NameTotalDto("Corner shop", 25), new NameTotalDto("Bhatbhateni", 10));
+        (await ReportAsync(member)).SharedByMember.Sum(m => m.Total).Should().Be(35); // their private spending stays out
+        (await ReportAsync(member)).TopPayees.First().Should().Be(new NameTotalDto("Surprise", 99));
+    }
+
+    [Fact]
+    public async Task Net_worth_on_past_dates_follows_the_entries_and_hides_private_money()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var food = await owner.CategoryAsync("Groceries");
+        var shared = await owner.AddAccountAsync("Shared", opening: 100);
+        await member.AddAccountAsync("Secret", opening: 1000, visibility: Visibility.Private);
+        await owner.AddAsync(new(TransactionType.Expense, Jan1.AddDays(40), 30, shared.Id, CategoryId: food));
+
+        var url = "/api/v1/reports/net-worth?date=2026-01-31&date=2026-02-28";
+        (await owner.GetOkAsync<List<NetWorthPointDto>>(url)).Select(x => x.Total).Should().Equal(100, 70);
+        (await member.GetOkAsync<List<NetWorthPointDto>>(url)).Select(x => x.Total).Should().Equal(1100, 1070);
+    }
+
     [Theory]
     [InlineData("2026-02-01", "2026-01-01")]
     [InlineData("2025-01-01", "2026-12-31")]

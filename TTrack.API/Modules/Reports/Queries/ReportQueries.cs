@@ -41,6 +41,27 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
             GROUP BY l.EntryDate, l.EntryType, l.CategoryId
             """, p, cancellationToken: ct))).ToList();
 
+        // Spending under the same filter, split two more ways. Shared accounts have Visibility 0.
+        const string spending = """
+            FROM money.VisibleLedger(@HouseholdId, @UserId, @Scope) l
+            INNER JOIN money.Account a ON a.Id = l.AccountId
+            WHERE l.EntryType = 1 AND l.Currency = @Home AND l.EntryDate >= @From AND l.EntryDate <= @To
+              AND (@NetWorthOnly = 0 OR a.IncludeInNetWorth = 1)
+            """;
+        var members = (await db.Database.GetDbConnection().QueryAsync<(string UserId, decimal Total)>(new CommandDefinition(
+            $"SELECT l.CreatedByUserId AS UserId, -SUM(l.SignedAmount) AS Total {spending} AND a.Visibility = 0 GROUP BY l.CreatedByUserId",
+            p, cancellationToken: ct))).ToList();
+        var names = await db.HouseholdMembers.AsNoTracking().ToDictionaryAsync(m => m.UserId, m => m.DisplayName, ct);
+        // The payee is not in the ledger view; join back to the entry, which the ledger has already filtered.
+        var payees = (await db.Database.GetDbConnection().QueryAsync<NameTotalDto>(new CommandDefinition($"""
+            SELECT TOP 10 t.Payee AS Name, -SUM(x.SignedAmount) AS Total
+            FROM (SELECT l.TransactionId, l.SignedAmount {spending}) x
+            INNER JOIN money.Transactions t ON t.Id = x.TransactionId
+            WHERE t.Payee IS NOT NULL
+            GROUP BY t.Payee
+            ORDER BY Total DESC, Name
+            """, p, cancellationToken: ct))).ToList();
+
         List<CategoryTotalDto> ByCategory(int type) => rows.Where(r => r.EntryType == type)
             .GroupBy(r => r.CategoryId)
             .Select(g => new CategoryTotalDto(g.Key, g.Sum(r => r.Total)))
@@ -55,6 +76,8 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
         return new ReportDto(home,
             rows.Where(r => r.EntryType == 0).Sum(r => r.Total),
             rows.Where(r => r.EntryType == 1).Sum(r => r.Total),
-            ByCategory(0), ByCategory(1), days);
+            ByCategory(0), ByCategory(1), days,
+            members.Select(m => new NameTotalDto(names.GetValueOrDefault(m.UserId, ""), m.Total)).OrderByDescending(m => m.Total).ToList(),
+            payees);
     }
 }
