@@ -3,7 +3,7 @@
   Puts a backup file into a T-Track database, replacing what is in it.
 
 .DESCRIPTION
-  Checks the file first, stops the tier's Windows service, restores, and starts the service again. Asks before it
+  Checks the file first, stops the tier's Windows service, restores, gives the service access, and starts it again. Asks before it
   replaces a database. Works across names too: production's backup into TTrack_Staging, or into a scratch database
   for the monthly test.
 
@@ -37,8 +37,7 @@ if (-not $PSCmdlet.ShouldProcess("database $Database on $SqlServer", "Replace ev
 $service = Get-Service -Name $Database.Replace('_', '-') -ErrorAction SilentlyContinue
 $wasRunning = $service -and $service.Status -eq 'Running'
 if ($wasRunning) {
-  Stop-Service $service.Name
-  (Get-Service $service.Name).WaitForStatus('Stopped', '00:00:30')
+  Stop-ServiceFully $service.Name
 }
 try {
   Invoke-Sql $SqlServer @"
@@ -46,6 +45,7 @@ IF DB_ID('$Database') IS NOT NULL ALTER DATABASE [$Database] SET SINGLE_USER WIT
 RESTORE DATABASE [$Database] FROM DISK = $disk WITH REPLACE, CHECKSUM, $moveData, $moveLog;
 IF DB_ID('$Database') IS NOT NULL ALTER DATABASE [$Database] SET MULTI_USER;
 "@ | Out-Null
+  if ($service) { Grant-DatabaseAccess $SqlServer $Database "NT SERVICE\$($service.Name)" }
 }
 finally {
   if ($wasRunning) { Start-Service $service.Name }

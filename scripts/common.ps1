@@ -44,6 +44,31 @@ function Protect-RegistryKey([string]$path) {
   Set-Acl -Path $path -AclObject $acl
 }
 
+# Stops a service and waits until its program is gone. Windows reports "Stopped" a moment before that, and until then the
+# program still holds its files and its database connections.
+function Stop-ServiceFully([string]$name) {
+  $service = Get-Service -Name $name -ErrorAction SilentlyContinue
+  if (-not $service) { return }
+  if ($service.Status -ne 'Stopped') {
+    if ($service.Status -eq 'StartPending') { try { $service.WaitForStatus('Running', '00:00:30') } catch { } } # can't be stopped yet
+    Stop-Service $name
+    (Get-Service $name).WaitForStatus('Stopped', '00:00:30')
+  }
+  $exe = (Get-CimInstance Win32_Service -Filter "Name='$name'").PathName.Trim('"')
+  for ($i = 0; $i -lt 60; $i++) {
+    if (-not (Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) { return }
+    Start-Sleep -Milliseconds 500
+  }
+  throw "$name is stopped, but its program is still running: $exe"
+}
+
+# Lets a service read and write its own database, and nothing else. A restored backup only knows the accounts of the
+# database it was made from, so this is needed after a restore too.
+function Grant-DatabaseAccess([string]$server, [string]$database, [string]$account) {
+  Invoke-Sql $server "IF SUSER_ID(N'$account') IS NULL CREATE LOGIN [$account] FROM WINDOWS;"
+  Invoke-Sql $server "IF USER_ID(N'$account') IS NULL CREATE USER [$account] FOR LOGIN [$account]; ALTER ROLE db_datareader ADD MEMBER [$account]; ALTER ROLE db_datawriter ADD MEMBER [$account];" $database
+}
+
 # The Windows account SQL Server runs as; it is the one that writes and reads backup files.
 function Get-SqlServiceAccount([string]$server) {
   $name = if ($server -match '\\(.+)$') { "MSSQL`$$($Matches[1])" } else { 'MSSQLSERVER' }
