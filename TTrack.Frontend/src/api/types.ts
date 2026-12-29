@@ -153,6 +153,7 @@ export interface SaveEntry {
   note?: string | null
   adjustmentDirection?: AdjustmentDirection | null
   feeAmount?: number | null
+  tags?: string[]
   clientRequestId?: string
 }
 
@@ -179,6 +180,7 @@ export interface Entry {
   addedBy: string
   isPartlyHidden: boolean
   canEdit: boolean
+  tags: string[]
 }
 
 export interface EntryList {
@@ -195,6 +197,7 @@ export interface LedgerPage {
 }
 
 export interface EntryFilter {
+  tag?: string | null
   from?: string
   to?: string
   accountId?: number | null
@@ -237,6 +240,8 @@ export interface Report {
   /** Spending from Shared accounts, by who added it. */
   sharedByMember: NameTotal[]
   topPayees: NameTotal[]
+  /** An entry with two tags counts under both. */
+  spendingByTag: NameTotal[]
 }
 
 export interface NameTotal {

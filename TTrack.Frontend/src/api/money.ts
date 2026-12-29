@@ -38,6 +38,10 @@ export const reportsApi = {
     api.get<{ date: string; total: number }[]>('/reports/net-worth', { params: { date: dates, scope }, paramsSerializer: { indexes: null } }).then((r) => r.data),
 }
 
+export const tagsApi = {
+  list: () => api.get<string[]>('/tags').then((r) => r.data),
+}
+
 export const entriesApi = {
   list: (filter: EntryFilter) => api.get<EntryList>('/transactions', { params: clean(filter) }).then((r) => r.data),
   payees: (q: string) => api.get<PayeeSuggestion[]>('/transactions/payees', { params: clean({ q }) }).then((r) => r.data),

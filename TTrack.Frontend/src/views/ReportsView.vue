@@ -133,6 +133,15 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
         </ul>
       </template>
 
+      <template v-if="report.spendingByTag.length">
+        <h2>Spending by tag</h2>
+        <ul class="plain">
+          <li v-for="t in report.spendingByTag" :key="t.name">
+            <span>#{{ t.name }}</span><MoneyText :amount="t.total" :currency="report.currency" />
+          </li>
+        </ul>
+      </template>
+
       <h2>Last 12 months</h2>
       <table class="flow">
         <thead>

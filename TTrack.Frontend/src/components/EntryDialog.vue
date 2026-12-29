@@ -11,13 +11,14 @@ import Message from 'primevue/message'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import DualDate from './DualDate.vue'
-import { entriesApi } from '@/api/money'
+import { entriesApi, tagsApi } from '@/api/money'
 import type { AdjustmentDirection, PayeeSuggestion, SaveEntry, TransactionType } from '@/api/types'
 import { useForm } from '@/composables/useForm'
 import { useRequestId } from '@/composables/useRequestId'
 import { useMoneyStore } from '@/stores/money'
 import { fromYmd, toYmd } from '@/utils/dates'
 import { currencySymbol } from '@/utils/money'
+import { parseTags } from '@/utils/tags'
 
 /**
  * The one form for adding and changing entries, built for the keyboard: amount has focus, Tab to category, type a few
@@ -40,6 +41,7 @@ interface Form {
   note: string
   adjustmentDirection: AdjustmentDirection
   feeAmount: number | null
+  tags: string
 }
 
 const form = ref<Form>(blank())
@@ -57,7 +59,7 @@ const DIRECTIONS = [
 function blank(): Form {
   return {
     type: 'Expense', date: new Date(), amount: null, accountId: null, toAccountId: null, toAmount: null,
-    categoryId: null, payee: '', note: '', adjustmentDirection: 'Increase', feeAmount: null,
+    categoryId: null, payee: '', note: '', adjustmentDirection: 'Increase', feeAmount: null, tags: '',
   }
 }
 
@@ -80,9 +82,10 @@ watch(
       ? {
           type: e.type, date: fromYmd(e.date), amount: e.amount, accountId: e.accountId, toAccountId: e.toAccountId, toAmount: e.toAmount,
           categoryId: e.categoryId, payee: e.payee ?? '', note: e.note ?? '',
-          adjustmentDirection: e.adjustmentDirection ?? 'Increase', feeAmount: e.feeAmount,
+          adjustmentDirection: e.adjustmentDirection ?? 'Increase', feeAmount: e.feeAmount, tags: e.tags.join(' '),
         }
       : { ...blank(), accountId: money.presetAccountId ?? money.defaultAccountId }
+    void tagsApi.list().then((list) => (usedTags.value = list), () => (usedTags.value = [])) // a convenience only
   },
 )
 
@@ -115,6 +118,17 @@ function pickPayee(p: PayeeSuggestion) {
   form.value.categoryId ??= p.categoryId
 }
 
+// ---- Tags: typed freely, the ones used before offered as buttons ----
+const usedTags = ref<string[]>([])
+const offeredTags = computed(() => {
+  const chosen = new Set(parseTags(form.value.tags).map((t) => t.toLowerCase()))
+  return usedTags.value.filter((t) => !chosen.has(t.toLowerCase())).slice(0, 8)
+})
+function addTag(tag: string) {
+  form.value.tags = [...parseTags(form.value.tags), tag].join(' ')
+  clear('tags')
+}
+
 // ---- Saving ----
 async function save(another = false) {
   if (saving.value) return
@@ -131,6 +145,7 @@ async function save(another = false) {
     type: f.type, date: toYmd(f.date), amount: f.amount!, accountId: f.accountId!,
     toAccountId: f.toAccountId, toAmount: crossCurrency.value ? f.toAmount : null, categoryId: f.categoryId,
     payee: f.payee, note: f.note, adjustmentDirection: f.type === 'Adjustment' ? f.adjustmentDirection : null, feeAmount: f.feeAmount,
+    tags: parseTags(f.tags),
   }
   const id = money.editing?.id
   if (!id) body.clientRequestId = requestId.idFor(JSON.stringify(body))
@@ -254,6 +269,15 @@ function enterOnList(event: KeyboardEvent, picked: unknown) {
         <small v-if="errors.note" class="field-error">{{ errors.note }}</small>
       </div>
 
+      <div class="field">
+        <label for="entry-tags">Tags (optional)</label>
+        <InputText id="entry-tags" v-model="form.tags" placeholder="trip-pokhara work" autocapitalize="off" :invalid="!!errors.tags" @input="clear('tags')" />
+        <small v-if="errors.tags" class="field-error">{{ errors.tags }}</small>
+        <div v-if="offeredTags.length" class="tag-offers">
+          <Button v-for="t in offeredTags" :key="t" type="button" :label="`#${t}`" size="small" severity="secondary" outlined rounded @click="addTag(t)" />
+        </div>
+      </div>
+
       <div class="buttons">
         <Button v-if="!money.editing" type="button" label="Save and add another" text :disabled="saving" @click="save(true)" />
         <Button type="submit" label="Save" :loading="saving" :disabled="saving" />
@@ -283,6 +307,13 @@ function enterOnList(event: KeyboardEvent, picked: unknown) {
 
 .child {
   padding-left: 1rem;
+}
+
+.tag-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
 }
 
 .buttons {
