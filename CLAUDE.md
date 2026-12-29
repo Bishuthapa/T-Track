@@ -98,7 +98,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 1 — Accounts & Transactions: built (2026-12-29), on `feature/integration`**, FULL review done (Round 3), PR into `develop` is next. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
+**Phase 1 — Accounts & Transactions: built, on `develop` (PR #8, 2026-12-29)**, with fixes from the PR #9 review following. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
 
 ## Module status tracking
 
