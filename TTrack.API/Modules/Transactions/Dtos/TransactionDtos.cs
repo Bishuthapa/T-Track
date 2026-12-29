@@ -1,4 +1,5 @@
 using TTrack.API.Modules.Transactions.Entities;
+using TTrack.API.Platform.Household.Entities;
 
 namespace TTrack.API.Modules.Transactions.Dtos;
 
@@ -49,6 +50,7 @@ public sealed record TransactionDto(
 
 public sealed record TransactionListDto(IReadOnlyList<TransactionDto> Items, int Total, decimal SumIncome, decimal SumExpense, string Currency);
 
+/// <param name="Scope">Me = only entries touching an account I own.</param>
 public sealed record TransactionFilter(
     DateOnly? From = null,
     DateOnly? To = null,
@@ -56,6 +58,7 @@ public sealed record TransactionFilter(
     int? CategoryId = null,
     TransactionType? Type = null,
     string? Q = null,
+    ReportScope Scope = ReportScope.Household,
     int Page = 1,
     int PageSize = 50);
 

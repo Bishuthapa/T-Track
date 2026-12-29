@@ -38,7 +38,8 @@ public sealed class AccountService(
         var today = (await household.GetAsync(ct)).Today;
         var first = new DateOnly(today.Year, today.Month, 1);
         var month = await ledger.InOutAsync(id, first, first.AddMonths(1).AddDays(-1), ct);
-        return new AccountDetailDto(await ToDtoAsync(account, ct), month.In, month.Out);
+        var canDelete = CanManage(account) && !await EntriesIncludingDeleted(id).AnyAsync(ct);
+        return new AccountDetailDto(await ToDtoAsync(account, ct), month.In, month.Out, canDelete);
     }
 
     public async Task<Paged<LedgerEntryDto>> LedgerAsync(int id, DateOnly? from, DateOnly? to, int page, int pageSize, CancellationToken ct)
@@ -97,8 +98,12 @@ public sealed class AccountService(
 
     public async Task<AccountDto> UpdateAsync(int id, SaveAccountRequest request, CancellationToken ct)
     {
-        var account = await FindToManageAsync(id, ct);
-        await CheckNameAsync(request.Name, account.OwnerUserId, id, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var account = await LockToManageAsync(id, ct);
+        // Only when it matters: the household owner may have given it the name of a Private account they can't see, and
+        // its owner must still be able to change the other settings.
+        if (request.Name.Trim() != account.Name || request.Visibility != account.Visibility)
+            await CheckNameAsync(request.Name, account.OwnerUserId, id, ct);
         await CheckOpeningDateAsync(request.OpeningDate, id, ct);
         if (request.Currency != account.Currency && await EntriesIncludingDeleted(id).AnyAsync(ct))
             throw new AppValidationException("currency", "The currency can't change once the account has entries.");
@@ -106,12 +111,14 @@ public sealed class AccountService(
 
         Apply(account, request);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await ToDtoAsync(account, ct);
     }
 
     public async Task<AccountDto> ArchiveAsync(int id, bool adjustToZero, CancellationToken ct)
     {
-        var account = await FindToManageAsync(id, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var account = await LockToManageAsync(id, ct);
         if (account.IsArchived) return await ToDtoAsync(account, ct);
 
         var balance = BalanceOf(account, await ledger.MovementsAsync(ReportScope.Household, null, ct), null);
@@ -132,25 +139,30 @@ public sealed class AccountService(
         }
         account.IsArchived = true;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await ToDtoAsync(account, ct);
     }
 
     public async Task<AccountDto> UnarchiveAsync(int id, CancellationToken ct)
     {
-        var account = await FindToManageAsync(id, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var account = await LockToManageAsync(id, ct);
         await CheckNameAsync(account.Name, account.OwnerUserId, id, ct); // an active account may have taken the name
         account.IsArchived = false;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await ToDtoAsync(account, ct);
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        var account = await FindToManageAsync(id, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var account = await LockToManageAsync(id, ct);
         if (await EntriesIncludingDeleted(id).AnyAsync(ct))
             throw new ConflictException("This account has entries, so it can't be deleted. Archive it instead.");
         db.Accounts.Remove(account); // soft delete (AppDbContext)
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     // ---- Rules --------------------------------------------------------------------------------------------------
@@ -214,8 +226,10 @@ public sealed class AccountService(
     private async Task<Account> FindAsync(int id, CancellationToken ct) =>
         await db.Accounts.SingleOrDefaultAsync(a => a.Id == id, ct) ?? throw new NotFoundException("Account not found.");
 
-    private async Task<Account> FindToManageAsync(int id, CancellationToken ct)
+    /// <summary>Locks the account first, so no entry can be added or changed in it until this change is saved.</summary>
+    private async Task<Account> LockToManageAsync(int id, CancellationToken ct)
     {
+        await db.Accounts.LockAsync([id], ct);
         var account = await FindAsync(id, ct);
         return CanManage(account) ? account
             : throw new ForbiddenException("Only the person who owns this account, or the household owner, can change it.");
