@@ -13,6 +13,7 @@ import { entriesApi } from '@/api/money'
 import type { EntryList as EntryPage, TransactionType } from '@/api/types'
 import { useMoneyStore } from '@/stores/money'
 import { PERIODS, periodRange, toYmd, type Period } from '@/utils/dates'
+import { lastPageStart } from '@/utils/paging'
 import { parseError } from '@/utils/problem'
 
 const PAGE = 50
@@ -57,7 +58,10 @@ async function load() {
       ...range(), accountId: filter.accountId, type: filter.type, categoryId: filter.categoryId, q: filter.q.trim(),
       page: first.value / PAGE + 1, pageSize: PAGE,
     })
-    if (mine === latest) page.value = result
+    if (mine !== latest) return
+    const back = lastPageStart(result.items.length, result.total, PAGE)
+    if (back !== null) first.value = back // reloads through the watcher below
+    else page.value = result
   } catch (e) {
     if (mine === latest) error.value = parseError(e).message
   } finally {

@@ -38,7 +38,8 @@ async function load() {
   try {
     const [w, m, r] = await Promise.all([
       accountsApi.netWorth(prefs.settings.defaultReportScope),
-      entriesApi.list({ ...periodRange('thisMonth', today), pageSize: 1 }), // only its totals are shown
+      // Only its totals are shown, for the same accounts as the net worth beside them.
+      entriesApi.list({ ...periodRange('thisMonth', today), scope: prefs.settings.defaultReportScope, pageSize: 1 }),
       entriesApi.list({ pageSize: 8 }),
     ])
     if (mine !== latest) return
@@ -50,6 +51,13 @@ async function load() {
   }
 }
 watch(() => money.revision, load, { immediate: true })
+
+/** This page needs both its own figures and the shared account list. */
+const problem = computed(() => error.value || (money.loaded ? '' : money.loadError))
+function retry() {
+  if (!money.loaded) void money.load()
+  void load()
+}
 </script>
 
 <template>
@@ -57,7 +65,7 @@ watch(() => money.revision, load, { immediate: true })
     <h1 class="page-title">{{ greeting }}, {{ auth.user?.displayName }}</h1>
     <p class="page-subtitle"><DualDate :date="today" display="Both" inline /></p>
 
-    <Message v-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
+    <Message v-if="problem" severity="error">{{ problem }} <Button label="Retry" text size="small" @click="retry" /></Message>
     <Skeleton v-else-if="!worth || !month || !recent || !money.loaded" height="8rem" />
 
     <div v-else-if="!money.accounts.length" class="card start">

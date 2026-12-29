@@ -17,7 +17,7 @@ namespace TTrack.API.Platform.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -223,7 +223,7 @@ namespace TTrack.API.Platform.Data.Migrations
 
                     b.HasIndex("HouseholdId");
 
-                    b.HasIndex("HouseholdId", "OwnerUserId", "Name")
+                    b.HasIndex("HouseholdId", "OwnerUserId", "Visibility", "Name")
                         .IsUnique()
                         .HasFilter("[IsArchived] = 0 AND [IsDeleted] = 0");
 
@@ -363,7 +363,9 @@ namespace TTrack.API.Platform.Data.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("FeeForTransactionId");
+                    b.HasIndex("FeeForTransactionId")
+                        .IsUnique()
+                        .HasFilter("[FeeForTransactionId] IS NOT NULL AND [IsDeleted] = 0");
 
                     b.HasIndex("HouseholdId");
 

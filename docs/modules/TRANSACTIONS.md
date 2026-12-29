@@ -24,7 +24,7 @@
 ## API (`/api/v1/transactions`)
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/transactions?from&to&accountId&categoryId&type&q&page&pageSize` | newest first; `{ items, total, sumIncome, sumExpense }`, sums in home currency only |
+| GET | `/transactions?from&to&accountId&categoryId&type&q&scope&page&pageSize` | newest first; `{ items, total, sumIncome, sumExpense }`, sums in home currency only; `scope=Me` = entries touching an account I own |
 | GET | `/transactions/{id}` | |
 | POST | `/transactions` | `clientRequestId` optional (idempotent) |
 | PUT | `/transactions/{id}` | |
@@ -38,6 +38,9 @@
 
 ## Rules
 - Ownership: `AccountId`, `ToAccountId`, `CategoryId`, tags all belong to the user (Rule 2).
+- **Changes take turns per account** (Round 3 review). Adding, changing, deleting or restoring an entry first locks its accounts (`Platform/Data/RowLocks.cs`, always in id order), then checks the rules, then saves; changing an account locks it the same way. So an account can't be archived or made private while an entry is being saved in it. Swapping the same entry at the same moment → 409 "retry".
+- **One live fee per transfer**, also enforced by a unique index.
+- **Retry protection lasts as long as the open form:** the same content saved again there reuses the request id and is recorded once. Opening the form again gets a new id, because two identical teas are two entries.
 - Transfer: `AccountId ≠ ToAccountId`; `ToAmount` required only when currencies differ.
 - Editing a transfer into an expense (or back) is allowed; the service clears/sets fields consistently.
 

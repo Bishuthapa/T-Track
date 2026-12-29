@@ -35,7 +35,8 @@ public sealed record AccountDto(
     bool CanManage,
     decimal Balance);
 
-public sealed record AccountDetailDto(AccountDto Account, decimal MonthIn, decimal MonthOut);
+/// <param name="CanDelete">I may, and it never had an entry (deleted ones count: they can be restored). Otherwise it can only be archived.</param>
+public sealed record AccountDetailDto(AccountDto Account, decimal MonthIn, decimal MonthOut, bool CanDelete);
 
 public sealed record BalanceDto(decimal Balance, string Currency, DateOnly? AsOf);
 

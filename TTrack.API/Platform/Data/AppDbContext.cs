@@ -140,7 +140,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.Name).HasMaxLength(100);
             e.Property(x => x.Institution).HasMaxLength(100);
             e.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
-            e.HasIndex(x => new { x.HouseholdId, x.OwnerUserId, x.Name }).IsUnique().HasFilter("[IsArchived] = 0 AND [IsDeleted] = 0");
+            // Visibility is part of it: the household owner may rename a member's Shared account, and must never run into
+            // (and so learn about) a Private account of that member with the same name.
+            e.HasIndex(x => new { x.HouseholdId, x.OwnerUserId, x.Visibility, x.Name }).IsUnique().HasFilter("[IsArchived] = 0 AND [IsDeleted] = 0");
         });
 
         b.Entity<Category>(e =>
@@ -161,6 +163,8 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.HasOne<Account>().WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Transaction>().WithMany().HasForeignKey(x => x.FeeForTransactionId).OnDelete(DeleteBehavior.Restrict);
+            // One live fee per transfer. A second one would break every list that shows the transfer.
+            e.HasIndex(x => x.FeeForTransactionId).IsUnique().HasFilter("[FeeForTransactionId] IS NOT NULL AND [IsDeleted] = 0");
             e.HasIndex(x => new { x.HouseholdId, x.Date });
             e.HasIndex(x => new { x.HouseholdId, x.AccountId, x.Date });
             e.HasIndex(x => new { x.HouseholdId, x.ToAccountId, x.Date }).HasFilter("[ToAccountId] IS NOT NULL");

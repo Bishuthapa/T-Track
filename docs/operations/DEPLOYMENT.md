@@ -41,6 +41,8 @@ Move cost kept low by CONVENTIONS Rule 13 (portable SQL). Steps: swap `UseSqlSer
 
 First-time install steps: [HOME-SETUP.md](HOME-SETUP.md).
 
+**Database mode:** the script switches on `READ_COMMITTED_SNAPSHOT` (readers don't wait for writers). EF does this for the dev and test databases; a plain `CREATE DATABASE` doesn't, and the account locks could then deadlock with someone reading a balance.
+
 `scripts/deploy.ps1 -Tier staging|prod` (built in Phase 0; dry-run tested, real run pending) — runs each service as its own virtual account `NT SERVICE\<name>` with only read/write on its own database; migrations run as the admin user: checks out the tier's branch into its own folder, publishes, applies the idempotent migration script to that tier's DB, restarts that tier's service.
 
 ## Update procedure (Stage 1)

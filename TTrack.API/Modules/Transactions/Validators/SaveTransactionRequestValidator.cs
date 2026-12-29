@@ -34,6 +34,6 @@ public sealed class SaveTransactionRequestValidator : AbstractValidator<SaveTran
             .When(x => x.Type == TransactionType.Adjustment);
     }
 
-    /// <summary>Checked after rounding: 0.004 would be saved as 0.00.</summary>
-    private static bool BePositive(decimal value) => Math.Abs(value) > Money.Max || Money.Round(value) > 0;
+    /// <summary>Checked after rounding: 0.004 would be saved as 0.00. Rounding is skipped above Max, where the next rule answers.</summary>
+    private static bool BePositive(decimal value) => value > Money.Max || Money.Round(value) > 0;
 }

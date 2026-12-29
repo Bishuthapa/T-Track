@@ -75,7 +75,7 @@ function onKey(event: KeyboardEvent) {
 }
 onMounted(() => {
   window.addEventListener('keydown', onKey)
-  void money.load().catch(() => undefined) // each screen shows its own error with a retry
+  void money.load() // on failure the dashboard and the entry form show money.loadError with a Retry
 })
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>

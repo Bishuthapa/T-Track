@@ -8,6 +8,7 @@ using TTrack.API.Platform;
 using TTrack.API.Platform.Data;
 using TTrack.API.Platform.Errors;
 using TTrack.API.Platform.Household;
+using TTrack.API.Platform.Household.Entities;
 
 namespace TTrack.API.Modules.Transactions.Services;
 
@@ -25,6 +26,11 @@ public sealed class TransactionService(
         if (f.From is { } from) query = query.Where(t => t.Date >= from);
         if (f.To is { } to) query = query.Where(t => t.Date <= to);
         if (f.Type is { } type) query = query.Where(t => t.Type == type);
+        if (f.Scope == ReportScope.Me)
+        {
+            var me = current.RequireUserId();
+            query = query.Where(t => db.Accounts.Any(a => a.OwnerUserId == me && (a.Id == t.AccountId || a.Id == t.ToAccountId)));
+        }
         if (f.AccountId is { } accountId)
         {
             // 404 for an account you can't see: otherwise its id could be guessed from which transfers match (D9).
@@ -85,9 +91,10 @@ public sealed class TransactionService(
         // Before any change or transaction: an older household may still need its categories created.
         if (request.FeeAmount > 0) await categories.GetBankFeesAsync(ct);
         var entry = new Transaction { ClientRequestId = request.ClientRequestId };
-        await ApplyAsync(entry, request, isNew: true, ct);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Accounts.LockAsync([request.AccountId, request.ToAccountId], ct);
+        await ApplyAsync(entry, request, isNew: true, ct);
         try
         {
             db.Transactions.Add(entry);
@@ -109,32 +116,36 @@ public sealed class TransactionService(
 
     public async Task<TransactionDto> UpdateAsync(int id, SaveTransactionRequest request, CancellationToken ct)
     {
-        var entry = await FindAsync(id, ct);
         // Before any change or transaction: an older household may still need its categories created.
         if (request.FeeAmount > 0) await categories.GetBankFeesAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var entry = await LockForChangeAsync(db.Transactions, id, request, ct);
         await RequireCanChangeAsync(entry, ct);
         await ApplyAsync(entry, request, isNew: false, ct);
         await SyncFeeAsync(entry, request, ct);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await ToDtoAsync(entry, ct);
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        var entry = await FindAsync(id, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var entry = await LockForChangeAsync(db.Transactions, id, null, ct);
         await RequireCanChangeAsync(entry, ct);
         db.Transactions.Remove(entry); // soft delete (AppDbContext)
         if (await FindFeeAsync(id, ct) is { } fee) db.Transactions.Remove(fee);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     public async Task<TransactionDto> RestoreAsync(int id, CancellationToken ct)
     {
         var hid = current.RequireHouseholdId();
-        var rows = await db.Transactions.IgnoreQueryFilters()
-            .Where(t => t.HouseholdId == hid && t.IsDeleted && (t.Id == id || t.FeeForTransactionId == id))
-            .ToListAsync(ct);
-        var entry = rows.SingleOrDefault(t => t.Id == id) ?? throw new NotFoundException("Entry not found.");
+        var deleted = db.Transactions.IgnoreQueryFilters().Where(t => t.HouseholdId == hid && t.IsDeleted);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var entry = await LockForChangeAsync(deleted, id, null, ct);
+        var fees = await deleted.Where(t => t.FeeForTransactionId == id).ToListAsync(ct);
 
         // The filter was off, so visibility is checked here. No visible account at all = it doesn't exist for the caller.
         var visible = await VisibleAccountsAsync(entry, ct);
@@ -143,12 +154,28 @@ public sealed class TransactionService(
         if (visible.Any(a => entry.Date < a.OpeningDate))
             throw new ConflictException("The account's opening date has moved past this entry, so it can't be restored.");
 
-        foreach (var row in rows) row.IsDeleted = false;
+        foreach (var row in fees.Prepend(entry)) row.IsDeleted = false;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await ToDtoAsync(entry, ct);
     }
 
     // ---- Rules --------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Locks every account this change touches (where the entry is now and where it is going), then loads the entry.
+    /// Two people changing the same entry therefore take turns, because both need its accounts.
+    /// </summary>
+    private async Task<Transaction> LockForChangeAsync(IQueryable<Transaction> source, int id, SaveTransactionRequest? change, CancellationToken ct)
+    {
+        var before = await source.AsNoTracking().Where(t => t.Id == id).Select(t => new { t.AccountId, t.ToAccountId }).SingleOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Entry not found.");
+        await db.Accounts.LockAsync([before.AccountId, before.ToAccountId, change?.AccountId, change?.ToAccountId], ct);
+
+        var entry = await source.SingleOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Entry not found.");
+        return entry.AccountId == before.AccountId && entry.ToAccountId == before.ToAccountId ? entry
+            : throw new ConflictException("Someone changed this entry a moment ago. Open it again and retry.");
+    }
 
     /// <summary>Validates against the database and copies the request onto the entry, clearing what the type doesn't use.</summary>
     private async Task ApplyAsync(Transaction entry, SaveTransactionRequest r, bool isNew, CancellationToken ct)

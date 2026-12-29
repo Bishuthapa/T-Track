@@ -14,6 +14,7 @@ import DualDate from './DualDate.vue'
 import { entriesApi } from '@/api/money'
 import type { AdjustmentDirection, PayeeSuggestion, SaveEntry, TransactionType } from '@/api/types'
 import { useForm } from '@/composables/useForm'
+import { useRequestId } from '@/composables/useRequestId'
 import { useMoneyStore } from '@/stores/money'
 import { fromYmd, toYmd } from '@/utils/dates'
 import { currencySymbol } from '@/utils/money'
@@ -25,6 +26,7 @@ import { currencySymbol } from '@/utils/money'
 const money = useMoneyStore()
 const toast = useToast()
 const { errors, message, saving, clear, submit } = useForm()
+const requestId = useRequestId()
 
 interface Form {
   type: TransactionType
@@ -71,6 +73,8 @@ watch(
   (open) => {
     if (!open) return
     clear()
+    requestId.reset()
+    if (!money.loaded) void money.load() // an earlier attempt failed: the lists below need it
     const e = money.editing
     form.value = e
       ? {
@@ -112,13 +116,6 @@ function pickPayee(p: PayeeSuggestion) {
 }
 
 // ---- Saving ----
-let attempt = { body: '', id: '' }
-/** Same content retried (e.g. after a lost connection) = same id, so the server records it once. Changed content = a new entry. */
-function requestId(body: string): string | undefined {
-  if (attempt.body !== body) attempt = { body, id: globalThis.crypto?.randomUUID?.() ?? '' }
-  return attempt.id || undefined
-}
-
 async function save(another = false) {
   if (saving.value) return
   clear()
@@ -136,10 +133,10 @@ async function save(another = false) {
     payee: f.payee, note: f.note, adjustmentDirection: f.type === 'Adjustment' ? f.adjustmentDirection : null, feeAmount: f.feeAmount,
   }
   const id = money.editing?.id
-  if (!id) body.clientRequestId = requestId(JSON.stringify(body))
+  if (!id) body.clientRequestId = requestId.idFor(JSON.stringify(body))
   if (!(await submit(() => money.saveEntry(body, id)))) return
 
-  attempt = { body: '', id: '' } // the next entry may be identical on purpose (two teas)
+  requestId.reset() // the next entry may be identical on purpose (two teas)
   toast.add({ severity: 'success', summary: id ? 'Entry changed' : 'Entry added', life: 2000 })
   if (another && !id) {
     form.value = { ...blank(), type: f.type, date: f.date, accountId: f.accountId }
@@ -167,6 +164,9 @@ function enterOnList(event: KeyboardEvent, picked: unknown) {
     <Message v-if="money.loaded && !money.accounts.length" severity="info">
       Add an account first, then you can record money in it.
       <RouterLink :to="{ name: 'accounts' }" @click="money.dialogOpen = false">Go to accounts</RouterLink>
+    </Message>
+    <Message v-else-if="!money.loaded && money.loadError" severity="error">
+      {{ money.loadError }} <Button label="Retry" text size="small" @click="money.load()" />
     </Message>
     <form v-else novalidate @submit.prevent="save(false)" @keydown.shift.enter.prevent="save(true)">
       <Message v-if="message" severity="error" class="mb">{{ message }}</Message>

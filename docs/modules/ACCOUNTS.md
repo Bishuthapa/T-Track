@@ -28,7 +28,7 @@ An account is anywhere money sits: cash in pocket, a bank account, an eSewa/Khal
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/accounts?includeArchived=` | with `currentBalance` |
-| GET | `/accounts/{id}` | |
+| GET | `/accounts/{id}` | this month in/out, and `canDelete` (false once it ever had an entry, deleted ones included) |
 | GET | `/accounts/{id}/ledger?from&to&page` | running balance per row |
 | GET | `/accounts/{id}/balance?asOf=` | |
 | POST | `/accounts` | |
@@ -43,7 +43,7 @@ An account is anywhere money sits: cash in pocket, a bank account, an eSewa/Khal
 - **Account view:** header (balance, this-month in/out), ledger table with running balance, quick-add pre-filled with this account.
 
 ## Rules
-- Name unique per user among active accounts.
+- Name unique per person among active accounts, checked separately for Shared and Private in the database: when the household owner renames a member's Shared account, a Private one with that name must not cause an error, because the error would reveal it.
 - Running balance is computed by a window function over `vLedger` (`SUM(...) OVER (ORDER BY Date, Id)`), not in C# loops.
 
 ## Tests
