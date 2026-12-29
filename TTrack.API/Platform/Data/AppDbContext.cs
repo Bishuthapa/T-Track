@@ -2,6 +2,9 @@ using System.Reflection;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using TTrack.API.Modules.Accounts.Entities;
+using TTrack.API.Modules.Categories.Entities;
+using TTrack.API.Modules.Transactions.Entities;
 using TTrack.API.Platform.Auth;
 using TTrack.API.Platform.Household;
 using TTrack.API.Platform.Household.Entities;
@@ -50,6 +53,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<HouseholdInvite> HouseholdInvites => Set<HouseholdInvite>();
     public DbSet<HouseholdSettings> HouseholdSettings => Set<HouseholdSettings>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Transaction> Transactions => Set<Transaction>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -114,7 +120,53 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.HasOne<AppUser>().WithOne().HasForeignKey<UserSettings>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        ConfigureMoney(b);
         ConfigureHouseholdEntities(b);
+
+        // A transaction has no visibility of its own: it is visible when at least one of its accounts is. Accounts here
+        // is itself filtered, so this follows the household + Shared/Private rules above. A transfer between someone
+        // else's Private account and a Shared one therefore IS returned; TransactionMapper hides the private side.
+        b.Entity<Transaction>().HasQueryFilter(t =>
+            t.HouseholdId == CurrentHouseholdId
+            && !t.IsDeleted
+            && Accounts.Any(a => a.Id == t.AccountId || a.Id == t.ToAccountId));
+    }
+
+    private static void ConfigureMoney(ModelBuilder b)
+    {
+        b.Entity<Account>(e =>
+        {
+            e.ToTable("Account", "money");
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Institution).HasMaxLength(100);
+            e.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+            e.HasIndex(x => new { x.HouseholdId, x.OwnerUserId, x.Name }).IsUnique().HasFilter("[IsArchived] = 0 AND [IsDeleted] = 0");
+        });
+
+        b.Entity<Category>(e =>
+        {
+            e.ToTable("Category", "money");
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.SystemKey).HasMaxLength(40);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        b.Entity<Transaction>(e =>
+        {
+            e.ToTable("Transactions", "money");
+            e.Property(x => x.Payee).HasMaxLength(100);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Transaction>().WithMany().HasForeignKey(x => x.FeeForTransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.HouseholdId, x.Date });
+            e.HasIndex(x => new { x.HouseholdId, x.AccountId, x.Date });
+            e.HasIndex(x => new { x.HouseholdId, x.ToAccountId, x.Date }).HasFilter("[ToAccountId] IS NOT NULL");
+            e.HasIndex(x => new { x.HouseholdId, x.CategoryId, x.Date });
+            e.HasIndex(x => new { x.HouseholdId, x.CreatedByUserId, x.ClientRequestId }).IsUnique().HasFilter("[ClientRequestId] IS NOT NULL");
+        });
     }
 
     /// <summary>Common columns, household FK and the Rule 2 query filters for every <see cref="HouseholdEntity"/>.</summary>

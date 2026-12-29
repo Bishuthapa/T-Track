@@ -2,6 +2,8 @@
 
 > **Purpose:** every runtime, framework and package T-Track uses, pinned to the **same versions BISage runs** (BISage `docs/architecture/TECH-STACK.md`, verified 2026-11-02). When BISage bumps, check here.
 >
+> **Security bump 2026-12-29:** every .NET 10.0.14 package → **10.0.16** (CVE-2026-136581, CVE-2026-128145). T-Track is now ahead of BISage here.
+>
 > **Last verified:** 2026-11-30 — Phase 0 installed, at the versions listed: all of §2 **except** Hangfire, Newtonsoft.Json, ClosedXML, QuestPDF, MailKit, Fido2 and Anthropic (EF Core *Design* replaces *Tools* — the CLI is the global `dotnet-ef` tool); all of §3; all of §4 **except** chart.js, dompurify, Playwright and Capacitor. Those arrive with the phase that needs them. Resolved npm versions: vue 3.5.46, vue-router 5.6.0, vite 8.4.0, vitest 5.1.2, jsdom 30.1.3. Previously 2026-11-25 (copied from BISage).
 
 ## 1. Runtimes
@@ -18,13 +20,13 @@
 
 | Package | Version | Use |
 |---|---|---|
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.14 | Users, password hashing |
-| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.14 | Access tokens |
-| Microsoft.EntityFrameworkCore.SqlServer | 10.0.14 | Writes, migrations |
-| Microsoft.EntityFrameworkCore.Tools | 10.0.14 | `dotnet ef` |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | Users, password hashing |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.16 | Access tokens |
+| Microsoft.EntityFrameworkCore.SqlServer | 10.0.16 | Writes, migrations |
+| Microsoft.EntityFrameworkCore.Tools | 10.0.16 | `dotnet ef` |
 | Dapper | 2.1.89 | Report reads over SQL views |
 | Microsoft.Data.SqlClient | 7.1.1 | |
-| Microsoft.AspNetCore.OpenApi | 10.0.14 | OpenAPI doc |
+| Microsoft.AspNetCore.OpenApi | 10.0.16 | OpenAPI doc |
 | Scalar.AspNetCore | 2.18.7 | API UI at `/scalar/v1` |
 | Serilog.AspNetCore / Sinks.File / Sinks.Console | 10.0.0 / 7.0.0 / 6.1.1 | Logging |
 | Hangfire.AspNetCore / Hangfire.SqlServer | 1.8.25 | Recurring-transaction job (Phase 4) |
@@ -33,9 +35,10 @@
 | QuestPDF | 2026.9.1 | PDF reports (Phase 6) — Community licence fine for personal use |
 | MailKit | 4.18.2 | Bill reminders by email (Phase 4, optional) |
 | FluentValidation.DependencyInjectionExtensions | 12.1.1 *(installed)* | Request validation — owner decision Q4 (BISage hand-rolls; T-Track doesn't). Run by `Platform/Errors/ValidationFilter.cs`. |
-| Microsoft.Extensions.Hosting.WindowsServices | 10.0.14 *(installed)* | Run the API as a Windows service on the home PC |
-| Microsoft.EntityFrameworkCore.Design | 10.0.14 *(installed)* | `dotnet ef` design-time support |
-| System.Security.Cryptography.Pkcs | 10.0.14 *(installed, explicit security pin)* | Overrides the vulnerable transitive 9.0.11 (NU1902/NU1903) — same pin as BISage |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.16 *(installed)* | Run the API as a Windows service on the home PC |
+| Microsoft.EntityFrameworkCore.Design | 10.0.16 *(installed)* | `dotnet ef` design-time support |
+| Microsoft.Bcl.Cryptography | 10.0.16 *(installed, explicit security pin)* | Overrides the transitive 10.0.2 from IdentityModel (CVE-2026-128145) |
+| System.Security.Cryptography.Pkcs | 10.0.16 *(installed, explicit security pin)* | Overrides the vulnerable transitive 9.0.11 (NU1902/NU1903) — same pin as BISage |
 | Fido2 | 4.0.0 | 2FA / passkeys (Phase 8) |
 | Anthropic | 13.3.0 exact pin | "Ask T-Track" (Later) |
 
@@ -47,7 +50,7 @@
 | xunit / xunit.runner.visualstudio | 2.9.3 / 4.0.1 | |
 | FluentAssertions | `[7.2.2,8.0.0)` | Last Apache-2.0 line — same ceiling as BISage |
 | Bogus | 35.6.5 | Random ledgers for balance tests |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.14 | API integration tests |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.16 | API integration tests |
 | Respawn | 7.0.0 | Reset DB between tests |
 | coverlet.collector | 10.1.0 | Coverage in CI |
 

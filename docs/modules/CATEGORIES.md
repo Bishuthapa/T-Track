@@ -1,6 +1,6 @@
 # Categories & Tags
 
-**Status:** design draft 2026-11-25. Phase 1 ships the seeded list read-only; Phase 2 adds editing.
+**Status:** the seeded list is built, read-only (`GET /categories`, Phase 1, 2026-12-29). Editing, merging and tags are Phase 2, still a draft.
 
 ## Decisions (owner, pending)
 
@@ -8,7 +8,7 @@
 |---|---|
 | D1 | Two levels max (parent → child). Transactions may use either level. |
 | D2 | Separate Income and Expense trees. |
-| D3 | Seeded on registration (`IsSystem = true`, still editable/archivable). |
+| D3 | Seeded when a household is created (`IsSystem = true`, still editable/archivable). Households from before Phase 1 get the list the first time it is needed. The fee category carries `SystemKey = 'bank-fees'`, so transfers find it even after a rename. |
 | D4 | Archive, never delete, once used. **Merge** moves all transactions/budget lines from A to B, then archives A. |
 | D5 | Tags are flat, free-form, many per transaction. |
 

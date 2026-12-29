@@ -8,10 +8,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
-    "build:api": "vue-tsc --noEmit && vite build --outDir ../TTrack.API/wwwroot --emptyOutDir",
+    "build": "vue-tsc --build && vite build",
+    "build:api": "vue-tsc --build && vite build --outDir ../TTrack.API/wwwroot --emptyOutDir",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "vue-tsc --build",
     "test": "vitest",
     "test:run": "vitest run",
     "sync:bs-calendar": "node scripts/sync-bs-calendar.mjs"

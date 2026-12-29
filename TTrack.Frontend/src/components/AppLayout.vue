@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
 import Tag from 'primevue/tag'
+import EntryDialog from './EntryDialog.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useMoneyStore } from '@/stores/money'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const auth = useAuthStore()
 const prefs = usePreferencesStore()
+const money = useMoneyStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -20,11 +23,11 @@ const signingOut = ref(false)
 /** Live screens, then what's coming (BUILD-PLAN phases) so the family can see the roadmap. */
 const nav = [
   { label: 'Dashboard', icon: 'pi pi-home', to: { name: 'dashboard' } },
+  { label: 'Transactions', icon: 'pi pi-list', to: { name: 'transactions' } },
+  { label: 'Accounts', icon: 'pi pi-wallet', to: { name: 'accounts' } },
   { label: 'Settings', icon: 'pi pi-cog', to: { name: 'settings' } },
 ]
 const soon = [
-  { label: 'Transactions', icon: 'pi pi-list', phase: 1 },
-  { label: 'Accounts', icon: 'pi pi-wallet', phase: 1 },
   { label: 'Reports', icon: 'pi pi-chart-pie', phase: 2 },
   { label: 'Budgets', icon: 'pi pi-percentage', phase: 3 },
   { label: 'Recurring', icon: 'pi pi-sync', phase: 4 },
@@ -58,8 +61,23 @@ async function signOut() {
 }
 
 function isActive(name: string) {
-  return route.name === name
+  return route.name === name || (name === 'accounts' && route.name === 'account')
 }
+
+/** N anywhere adds an entry — but never while typing, or with another dialog open. */
+function onKey(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'n' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
+  const target = event.target
+  if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], [role="dialog"]')) return
+  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+  event.preventDefault()
+  money.openNew()
+}
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  void money.load().catch(() => undefined) // each screen shows its own error with a retry
+})
+onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -103,6 +121,7 @@ function isActive(name: string) {
           <span>{{ auth.user?.householdName }}</span>
         </div>
         <div class="actions">
+          <Button icon="pi pi-plus" rounded size="small" aria-label="Add entry" title="Add entry (N)" class="add" @click="money.openNew()" />
           <Button
             :icon="isDark ? 'pi pi-sun' : 'pi pi-moon'"
             text
@@ -125,6 +144,7 @@ function isActive(name: string) {
         <RouterView />
       </main>
     </div>
+    <EntryDialog />
   </div>
 </template>
 
@@ -255,6 +275,10 @@ function isActive(name: string) {
 
 .menu-button {
   display: none;
+}
+
+.add {
+  margin-right: 0.25rem;
 }
 
 @media (max-width: 767px) {
