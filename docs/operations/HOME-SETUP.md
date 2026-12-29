@@ -57,10 +57,10 @@ The first person to register on **prod** becomes the household owner — do it y
 
 ## 4. Nightly backup (SQL Express has no SQL Agent)
 
-- [ ] After the first **prod** deploy, in an elevated PowerShell (runs daily at 02:00 as you, also when signed out; catches up if the PC was off):
+- [ ] After the first **prod** deploy, in an elevated PowerShell (runs daily at 02:00 as you, also when signed out; on battery too; catches up if the PC was off):
 
 ```powershell
-Register-ScheduledTask -TaskName 'T-Track nightly backup' -Trigger (New-ScheduledTaskTrigger -Daily -At 2am) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) -Principal (New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U -RunLevel Highest) -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\TTrack\scripts\backup.ps1 -Database TTrack')
+Register-ScheduledTask -TaskName 'T-Track nightly backup' -Trigger (New-ScheduledTaskTrigger -Daily -At 2am) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) -Principal (New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U -RunLevel Highest) -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\TTrack\scripts\backup.ps1 -Database TTrack')
 ```
 
 - [ ] Run it once and look for a new `TTrack-nightly-<date>.bak` in `C:\TTrack\backups`:
