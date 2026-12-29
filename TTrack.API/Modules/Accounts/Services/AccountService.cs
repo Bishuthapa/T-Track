@@ -170,7 +170,7 @@ public sealed class AccountService(
         else if (!request.ConfirmShare && await live.CountAsync(ct) is > 0 and var count)
         {
             throw new AppValidationException("confirmShare",
-                $"Sharing shows this account's balance and all {count} past entries, notes included, to the whole family.");
+                $"The whole family will see this account's balance and {(count == 1 ? "its 1 past entry" : $"all {count} past entries")}, notes included.");
         }
         account.Visibility = request.Visibility;
     }
