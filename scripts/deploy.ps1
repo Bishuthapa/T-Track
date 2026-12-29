@@ -166,9 +166,13 @@ try {
   if (-not $service) {
     Do-Step 'create service' {
       New-Service -Name $t.Service -BinaryPathName "`"$(Join-Path $appDir 'TTrack.API.exe')`"" -DisplayName "T-Track ($Tier)" -StartupType Disabled | Out-Null
-      Invoke-Native 'service account' { & sc.exe config $t.Service obj= $account | Out-Null }
-      Invoke-Native 'service restarts' { & sc.exe failure $t.Service reset= 86400 actions= restart/5000/restart/30000// | Out-Null }
     }
+  }
+  # Every time: a new service starts out as LocalSystem, which may do anything on this PC. If a first deploy stopped
+  # right here, the next one must still correct it.
+  Do-Step "run as $account, restart after a crash" {
+    Invoke-Native 'service account' { & sc.exe config $t.Service obj= $account | Out-Null }
+    Invoke-Native 'service restarts' { & sc.exe failure $t.Service reset= 86400 actions= restart/5000/restart/30000// | Out-Null }
   }
   Do-Step "SQL login + db_datareader/db_datawriter for $account" {
     Grant-DatabaseAccess $SqlServer $t.Database $account
