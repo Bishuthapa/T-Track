@@ -199,6 +199,8 @@ export interface EntryFilter {
   q?: string
   /** Me = only entries touching an account I own. */
   scope?: ReportScope
+  /** Leave out accounts that don't count in net worth. */
+  netWorthOnly?: boolean
   page?: number
   pageSize?: number
 }
