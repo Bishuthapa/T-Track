@@ -74,7 +74,7 @@ Once per clone: `git config core.hooksPath .githooks` (blocks direct pushes to `
 | Frontend API client (one shared refresh) | `TTrack.Frontend/src/api/client.ts` |
 | Form errors + per-form spinner | `TTrack.Frontend/src/composables/useForm.ts` |
 | AD/BS dates | `TTrack.NepaliCalendar/BikramSambat.cs`, `TTrack.Frontend/src/utils/bikramSambat.ts`, `components/DualDate.vue` |
-| Home-PC deploy | `scripts/deploy.ps1`, [docs/operations/HOME-SETUP.md](docs/operations/HOME-SETUP.md) |
+| Home-PC deploy, backup, restore | `scripts/deploy.ps1`, `backup.ps1`, `restore.ps1`, [docs/operations/HOME-SETUP.md](docs/operations/HOME-SETUP.md) |
 
 ## Commit Convention
 
@@ -98,7 +98,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 1 — Accounts & Transactions: built, on `develop` (PR #8, 2026-12-29)**, with fixes from the PR #9 review following. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
+**Phase 1 — Accounts & Transactions: built and on `main` (PR #12, 2026-12-29)**, with fixes from a check before the first home install following. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
 
 ## Module status tracking
 
