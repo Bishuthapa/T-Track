@@ -1,0 +1,209 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import Button from 'primevue/button'
+import DatePicker from 'primevue/datepicker'
+import Message from 'primevue/message'
+import Select from 'primevue/select'
+import SelectButton from 'primevue/selectbutton'
+import Skeleton from 'primevue/skeleton'
+import CategoryBars from '@/components/CategoryBars.vue'
+import MoneyText from '@/components/MoneyText.vue'
+import { reportsApi } from '@/api/money'
+import type { Report, ReportScope } from '@/api/types'
+import { useToday } from '@/composables/useToday'
+import { useMoneyStore } from '@/stores/money'
+import { usePreferencesStore } from '@/stores/preferences'
+import { periodRange, PERIODS, toYmd, type Period } from '@/utils/dates'
+import { parseError } from '@/utils/problem'
+import { addMoney, lastMonths, monthlyFlow, previousRange, rollUp } from '@/utils/reports'
+
+const money = useMoneyStore()
+const prefs = usePreferencesStore()
+const today = useToday()
+
+/** "All time" has no dates, and a report needs both. */
+const periods = PERIODS.filter((p) => p.value !== 'all')
+const SCOPES: { label: string; value: ReportScope }[] = [
+  { label: 'Household', value: 'Household' },
+  { label: 'Just me', value: 'Me' },
+]
+const period = ref<Period>(prefs.settings.calendarDisplay === 'BS' ? 'thisBsMonth' : 'thisMonth')
+const custom = ref<(Date | null)[] | null>(null)
+const scope = ref<ReportScope>(prefs.settings.defaultReportScope)
+
+const report = ref<Report | null>(null)
+const before = ref<Report | null>(null)
+const year = ref<Report | null>(null)
+const loading = ref(false)
+const error = ref('')
+
+const range = computed(() => {
+  if (period.value !== 'custom') return periodRange(period.value, today.value)
+  const [from, to] = custom.value ?? []
+  return from && to ? { from: toYmd(from), to: toYmd(to) } : {}
+})
+const months = computed(() => lastMonths(today.value, prefs.settings.calendarDisplay === 'BS' ? 'BS' : 'AD'))
+
+let latest = 0
+async function load() {
+  const { from, to } = range.value
+  if (!from || !to) return // still picking dates
+  const mine = ++latest
+  loading.value = true
+  error.value = ''
+  try {
+    const previous = previousRange(period.value, today.value)
+    const [now, prior, twelve] = await Promise.all([
+      reportsApi.get({ from, to, scope: scope.value }),
+      previous ? reportsApi.get({ ...previous, scope: scope.value }) : null,
+      reportsApi.get({ from: months.value[0]!.from, to: months.value.at(-1)!.to, scope: scope.value }),
+    ])
+    if (mine !== latest) return
+    report.value = now
+    before.value = prior
+    year.value = twelve
+  } catch (e) {
+    if (mine === latest) error.value = parseError(e).message
+  } finally {
+    if (mine === latest) loading.value = false
+  }
+}
+watch([range, scope, months, () => money.revision], load, { immediate: true })
+
+const spent = computed(() => rollUp(report.value?.expenseByCategory ?? [], money.categories))
+const earned = computed(() => rollUp(report.value?.incomeByCategory ?? [], money.categories))
+const spentBefore = computed(() => before.value && new Map(rollUp(before.value.expenseByCategory, money.categories).map((s) => [s.id, s.total])))
+const saved = computed(() => addMoney([report.value?.income ?? 0, -(report.value?.expense ?? 0)]))
+const savingsRate = computed(() => (report.value && report.value.income > 0 ? Math.round((saved.value / report.value.income) * 100) : null))
+
+const flow = computed(() => monthlyFlow(year.value?.days ?? [], months.value))
+const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.income, m.expense])))
+</script>
+
+<template>
+  <section>
+    <h1 class="page-title">Reports</h1>
+
+    <div class="filters">
+      <Select v-model="period" :options="periods" option-label="label" option-value="value" aria-label="Period" />
+      <DatePicker v-if="period === 'custom'" v-model="custom" selection-mode="range" date-format="d M yy" placeholder="From – to" show-icon aria-label="Dates" />
+      <SelectButton v-model="scope" :options="SCOPES" option-label="label" option-value="value" :allow-empty="false" aria-label="Whose money" />
+    </div>
+
+    <Message v-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
+    <Skeleton v-else-if="!report || !year || !money.loaded" height="12rem" />
+    <div v-else :class="{ stale: loading }">
+      <div class="totals">
+        <div><span class="muted">Money in</span><MoneyText class="big" :amount="report.income" :currency="report.currency" tone="in" /></div>
+        <div><span class="muted">Money out</span><MoneyText class="big" :amount="report.expense" :currency="report.currency" tone="out" /></div>
+        <div>
+          <span class="muted">Saved{{ savingsRate === null ? '' : ` · ${savingsRate}% of income` }}</span>
+          <MoneyText class="big" :amount="saved" :currency="report.currency" tone="balance" />
+        </div>
+      </div>
+
+      <h2>Spending by category</h2>
+      <CategoryBars v-if="spent.length" :slices="spent" :total="report.expense" :currency="report.currency" :previous="spentBefore ?? undefined" detailed />
+      <p v-else class="muted">Nothing spent in this period.</p>
+
+      <h2>Income by category</h2>
+      <CategoryBars v-if="earned.length" :slices="earned" :total="report.income" :currency="report.currency" detailed />
+      <p v-else class="muted">No income in this period.</p>
+
+      <h2>Last 12 months</h2>
+      <table class="flow">
+        <thead>
+          <tr><th scope="col">Month</th><th scope="col">In</th><th scope="col">Out</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in flow" :key="m.from">
+            <th scope="row">{{ m.label }}</th>
+            <td>
+              <MoneyText :amount="m.income" :currency="year.currency" />
+              <div class="bar in-bar" aria-hidden="true" :style="{ width: `${(m.income / tallest) * 100}%` }" />
+            </td>
+            <td>
+              <MoneyText :amount="m.expense" :currency="year.currency" />
+              <div class="bar out-bar" aria-hidden="true" :style="{ width: `${(m.expense / tallest) * 100}%` }" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.totals > div {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--tt-radius);
+}
+
+.big {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.flow {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.flow th,
+.flow td {
+  padding: 0.375rem 0.5rem 0.375rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.flow thead th {
+  font-weight: 600;
+}
+
+.bar {
+  height: 0.25rem;
+  border-radius: 1rem;
+}
+
+.in-bar {
+  background: var(--p-green-500);
+}
+
+.out-bar {
+  background: var(--p-red-500);
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}
+
+.stale {
+  opacity: 0.6;
+}
+</style>

@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-12-30 (12) — **Phase 2, first part, on `feature/categories-editing` (Categories, Reports, Dashboard).** Categories can be added, renamed, moved, archived and merged under Settings. A new Reports page shows money in, money out and savings for a month (AD or BS) or any dates, spending and income by category with the change from the month before, and the last 12 months. The dashboard shows where this month's money went. Also: the first real install on the home PC (staging tier) worked on 2026-12-29. 114 backend + 51 frontend tests. Still open in Phase 2: tags, account statement, net worth trend, spending by member, payee report, and the 10k-entry dashboard speed check.
+
 **Last updated:** 2026-12-29 (11) — **The 3 security findings from the same review, fixed on `fix/platform-security-review` (Platform, Auth).** Signing out while the PC can't be reached now lasts: the app ends the session as soon as it is opened with a connection, instead of signing the person in again. Every deploy sets the service's own limited account, so a first install that stopped half way can't leave T-Track running with full rights on the PC. Closing `C:\TTrack` also removes rights someone was given on it earlier. 104 backend + 46 frontend tests.
 
 **Last updated:** 2026-12-29 (10) — **FULL review of PR #13 (feature/integration → develop): the 7 problems that had to be fixed before merging are fixed on `fix/platform-undo-hardening` (Platform).** All are in installing, updating and restoring on the home PC. An update that fails now goes back to the previous version even when Windows is slow to end the program, the extra backup can't be written, or Windows would restart the app in between; the service is switched off while a deploy works on it. After a deploy that was cut off, the next failure names the last version that worked and its data. A restored backup gives the tier's own service access, so production's data can be used in staging. The nightly backup also runs on battery. New steps for going back from an update that starts but doesn't work. Rehearsed again with stand-ins for the Windows service and folder rights: six deploys, four of them failing; the first real run on the home PC is still to do.
@@ -33,8 +35,8 @@
 | Auth, Household & Settings | 0 | ✅ | ✅ | ✅ | ✅ 59 + 20 | Built (not live) |
 | Accounts | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
 | Transactions | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
-| Categories | 2 | ✅ draft | seeded list | pick list | ✅ | In progress |
-| Reports & Dashboard | 2 | ✅ draft | — | — | — | Planned |
+| Categories | 2 | ✅ draft | ✅ (no tags) | ✅ | ✅ | In progress |
+| Reports & Dashboard | 2 | ✅ draft | by category and day | first screen | ✅ | In progress |
 | Budgets | 3 | ✅ draft | — | — | — | Planned |
 | Recurring | 4 | ✅ draft | — | — | — | Planned |
 | Loans | 5 | ✅ draft | — | — | — | Planned |

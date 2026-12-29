@@ -214,3 +214,24 @@ export interface PayeeSuggestion {
   type: TransactionType
   categoryId: number | null
 }
+
+export interface CategoryTotal {
+  categoryId: number
+  total: number
+}
+
+export interface DayTotal {
+  date: string
+  income: number
+  expense: number
+}
+
+/** Home currency only; transfers and corrections are not in it. */
+export interface Report {
+  currency: string
+  income: number
+  expense: number
+  incomeByCategory: CategoryTotal[]
+  expenseByCategory: CategoryTotal[]
+  days: DayTotal[]
+}

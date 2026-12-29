@@ -1,6 +1,8 @@
 # Categories & Tags
 
-**Status:** the seeded list is built, read-only (`GET /categories`, Phase 1, 2026-12-29). Editing, merging and tags are Phase 2, still a draft.
+**Status:** add, edit, move, archive and merge are built (Phase 2, 2026-12-30). Tags, colour and icon, and drag to reorder are still to do.
+
+Built so far: merging is for the household owner, and moves every member's entries, private ones included. Entry counts include only entries the person asking can see. The `bank-fees` category can be renamed but not archived or merged away. There are no budget lines to move yet (Phase 3).
 
 ## Decisions (owner, pending)
 

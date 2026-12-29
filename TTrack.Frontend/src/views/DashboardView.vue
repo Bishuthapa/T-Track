@@ -7,14 +7,16 @@ import AccountDialog from '@/components/AccountDialog.vue'
 import DualDate from '@/components/DualDate.vue'
 import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
-import { accountsApi, entriesApi } from '@/api/money'
-import type { EntryList as EntryPage, NetWorth } from '@/api/types'
+import { accountsApi, entriesApi, reportsApi } from '@/api/money'
+import CategoryBars from '@/components/CategoryBars.vue'
+import type { EntryList as EntryPage, NetWorth, Report } from '@/api/types'
 import { useToday } from '@/composables/useToday'
 import { useAuthStore } from '@/stores/auth'
 import { useMoneyStore } from '@/stores/money'
 import { usePreferencesStore } from '@/stores/preferences'
 import { periodRange } from '@/utils/dates'
 import { parseError } from '@/utils/problem'
+import { rollUp } from '@/utils/reports'
 
 const auth = useAuthStore()
 const money = useMoneyStore()
@@ -29,6 +31,9 @@ const greeting = computed(() => {
 const worth = ref<NetWorth | null>(null)
 const month = ref<EntryPage | null>(null)
 const recent = ref<EntryPage | null>(null)
+const spending = ref<Report | null>(null)
+/** The five largest; the Reports page has the rest. */
+const top = computed(() => rollUp(spending.value?.expenseByCategory ?? [], money.categories).slice(0, 5))
 const error = ref('')
 const addingAccount = ref(false)
 
@@ -37,16 +42,19 @@ async function load() {
   const mine = ++latest
   error.value = ''
   try {
-    const [w, m, r] = await Promise.all([
+    const range = periodRange('thisMonth', today.value)
+    const [w, m, r, s] = await Promise.all([
       accountsApi.netWorth(prefs.settings.defaultReportScope),
       // Only its totals are shown, for the same accounts as the net worth beside them.
-      entriesApi.list({ ...periodRange('thisMonth', today.value), scope: prefs.settings.defaultReportScope, netWorthOnly: true, pageSize: 1 }),
+      entriesApi.list({ ...range, scope: prefs.settings.defaultReportScope, netWorthOnly: true, pageSize: 1 }),
       entriesApi.list({ pageSize: 8 }),
+      reportsApi.get({ from: range.from!, to: range.to!, scope: prefs.settings.defaultReportScope, netWorthOnly: true }),
     ])
     if (mine !== latest) return
     worth.value = w
     month.value = m
     recent.value = r
+    spending.value = s
   } catch (e) {
     if (mine === latest) error.value = parseError(e).message
   }
@@ -94,6 +102,14 @@ function retry() {
           <MoneyText class="big" :amount="month.sumExpense" :currency="month.currency" tone="out" />
         </RouterLink>
       </div>
+
+      <template v-if="spending && top.length">
+        <div class="head">
+          <h2>Where it went this month</h2>
+          <RouterLink :to="{ name: 'reports' }">All reports</RouterLink>
+        </div>
+        <CategoryBars :slices="top" :total="spending.expense" :currency="spending.currency" />
+      </template>
 
       <div class="head">
         <h2>Latest entries</h2>
