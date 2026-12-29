@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/api/auth'
-import { onSessionChange, refreshSession, setSession } from '@/api/client'
-import type { Me, RegisterRequest } from '@/api/types'
+import { endSession, isSignOutPending, onSessionChange, refreshSession, setSession, setSignOutPending } from '@/api/client'
+import type { AuthResponse, Me, RegisterRequest } from '@/api/types'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<Me | null>(null)
   const ready = ref(false)
+  /** Signed out here, but the server doesn't know yet. */
+  const signOutUnconfirmed = ref(isSignOutPending())
   let initializing: Promise<void> | null = null
 
   onSessionChange((auth) => {
@@ -31,23 +33,35 @@ export const useAuthStore = defineStore('auth', () => {
         () => undefined,
       )
       .finally(() => {
+        signOutUnconfirmed.value = isSignOutPending()
         initializing = null
       })
     return initializing
   }
 
+  /** The new cookie has replaced the old one, so a sign-out still waiting has nothing left to end. */
+  function startSession(auth: AuthResponse) {
+    setSignOutPending(false)
+    signOutUnconfirmed.value = false
+    setSession(auth)
+  }
+
   async function login(email: string, password: string) {
-    setSession(await authApi.login(email, password))
+    startSession(await authApi.login(email, password))
   }
 
   async function register(body: RegisterRequest) {
-    setSession(await authApi.register(body))
+    startSession(await authApi.register(body))
   }
 
+  /** Always signs out here. If T-Track can't be reached, the rest happens the next time it is opened. */
   async function logout() {
     try {
-      await authApi.logout()
+      await endSession()
+    } catch {
+      // stays pending (api/client.ts)
     } finally {
+      signOutUnconfirmed.value = isSignOutPending()
       setSession(null)
     }
   }
@@ -77,5 +91,5 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
-  return { user, ready, isAuthenticated, isOwner, init, login, register, logout, patchUser, refreshMe }
+  return { user, ready, signOutUnconfirmed, isAuthenticated, isOwner, init, login, register, logout, patchUser, refreshMe }
 })
