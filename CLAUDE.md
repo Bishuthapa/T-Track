@@ -67,6 +67,7 @@ Once per clone: `git config core.hooksPath .githooks` (blocks direct pushes to `
 | Household, members, invites, settings | `Platform/Household/HouseholdService.cs` |
 | Balances, running balance (Dapper over the ledger) | `Modules/Accounts/Queries/LedgerQueries.cs`, `Database/Views/*_v1.sql` (never edit an applied file) |
 | Recording money: rules, fees, undo, safe retries | `Modules/Transactions/Services/TransactionService.cs` |
+| Making changes to an account and its entries take turns | `Platform/Data/RowLocks.cs` — lock first, then read, then check, then save |
 | Hiding someone's private side — the only way an entry leaves the API | `Modules/Transactions/Services/TransactionMapper.cs` |
 | Entry form, shared money state | `TTrack.Frontend/src/components/EntryDialog.vue`, `stores/money.ts` (`revision` = reload) |
 | Test family (Owner + Member), API fixture | `TTrack.API.Tests/Infrastructure/` |
@@ -97,7 +98,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 1 — Accounts & Transactions: built (2026-12-29), on `feature/integration`**, not promoted yet (needs a FULL review). Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
+**Phase 1 — Accounts & Transactions: built (2026-12-29), on `feature/integration`**, FULL review done (Round 3), PR into `develop` is next. Phase 0 is on `main`; its one open exit criterion is an owner step: the home-PC install reachable over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). Next: **Phase 2 — Categories, Dashboard & Reports**. See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
 
 ## Module status tracking
 

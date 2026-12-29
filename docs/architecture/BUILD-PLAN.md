@@ -87,7 +87,7 @@ Exit criteria:
 
 **Goal:** stop using a notebook. Every rupee in and out is recorded and every balance is right.
 
-**Status (2026-12-29): built, on `feature/integration`.** 90 backend + 28 frontend tests; walked through in a browser as owner with a member's private account in play. Owner decisions taken before building: new accounts start Private, any member may change shared entries, others see only the amount of a private move.
+**Status (2026-12-29): built, on `feature/integration`.** 98 backend + 35 frontend tests after the Round 3 review; walked through in a browser as owner with a member's private account in play. Owner decisions taken before building: new accounts start Private, any member may change shared entries, others see only the amount of a private move.
 
 Design docs: [ACCOUNTS.md](../modules/ACCOUNTS.md), [TRANSACTIONS.md](../modules/TRANSACTIONS.md).
 
