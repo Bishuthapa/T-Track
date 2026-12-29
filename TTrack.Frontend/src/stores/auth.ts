@@ -11,17 +11,28 @@ export const useAuthStore = defineStore('auth', () => {
 
   onSessionChange((auth) => {
     user.value = auth?.user ?? null
+    if (auth) ready.value = true
   })
 
   const isAuthenticated = computed(() => user.value !== null)
   const isOwner = computed(() => user.value?.role === 'Owner')
 
-  /** On first load, try to resume the session from the refresh cookie. Safe to call many times. */
+  /**
+   * On first load, try to resume the session from the refresh cookie. Safe to call many times. Without an answer from
+   * the server it stays "not ready", so the next navigation tries again.
+   */
   function init(): Promise<void> {
     if (ready.value) return Promise.resolve()
-    initializing ??= refreshSession().then(() => {
-      ready.value = true
-    })
+    initializing ??= refreshSession()
+      .then(
+        () => {
+          ready.value = true
+        },
+        () => undefined,
+      )
+      .finally(() => {
+        initializing = null
+      })
     return initializing
   }
 
