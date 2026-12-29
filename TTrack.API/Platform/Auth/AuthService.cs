@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using TTrack.API.Modules.Categories.Services;
 using TTrack.API.Platform.Data;
 using TTrack.API.Platform.Errors;
 using TTrack.API.Platform.Household;
@@ -19,6 +20,7 @@ public sealed class AuthService(
     AppDbContext db,
     UserManager<AppUser> users,
     ITokenService tokens,
+    ICategoryService categories,
     ICurrentMember current,
     IClock clock,
     IOptions<AuthOptions> authOptions,
@@ -90,6 +92,7 @@ public sealed class AuthService(
             householdId = household.Id;
             role = MemberRole.Owner;
             db.HouseholdSettings.Add(new HouseholdSettings { HouseholdId = householdId, CreatedByUserId = user.Id });
+            await categories.SeedAsync(householdId, user.Id, ct);
         }
 
         var member = new HouseholdMember

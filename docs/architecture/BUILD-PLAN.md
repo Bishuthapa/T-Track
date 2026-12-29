@@ -87,6 +87,8 @@ Exit criteria:
 
 **Goal:** stop using a notebook. Every rupee in and out is recorded and every balance is right.
 
+**Status (2026-12-29): built, on `feature/integration`.** 98 backend + 35 frontend tests after the Round 3 review; walked through in a browser as owner with a member's private account in play. Owner decisions taken before building: new accounts start Private, any member may change shared entries, others see only the amount of a private move.
+
 Design docs: [ACCOUNTS.md](../modules/ACCOUNTS.md), [TRANSACTIONS.md](../modules/TRANSACTIONS.md).
 
 Scope:
@@ -98,11 +100,11 @@ Scope:
 - **Rules:** no negative amounts (type decides direction); transfer from ≠ to; date not more than 1 day in future unless "scheduled"; soft delete with undo toast.
 
 Exit criteria:
-- [ ] Ledger test: 1,000 random transactions (Bogus) → computed balance equals hand-summed balance for every account.
-- [ ] Transfer moves money between two accounts; net worth unchanged.
-- [ ] Editing a past transaction updates every later running balance.
-- [ ] Adding an expense takes ≤ 5 seconds on the web with keyboard only.
-- [ ] A transfer from my Private wallet to the Shared household account shows to others as "From: Private account" and never reveals the private balance.
+- [x] Ledger test: 1,000 random transactions (Bogus) → computed balance equals hand-summed balance for every account.
+- [x] Transfer moves money between two accounts; net worth unchanged.
+- [x] Editing a past transaction updates every later running balance.
+- [x] Adding an expense takes ≤ 5 seconds on the web with keyboard only: `N 250.50 Tab gro Enter Enter` (12 key presses; the app itself needs 0.6 s).
+- [x] A transfer from my Private wallet to the Shared household account shows to others as "From: Private account" and never reveals the private balance.
 
 ---
 

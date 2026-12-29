@@ -102,6 +102,11 @@ Do-Step "idempotent migration script -> $migrationSql" {
 # ---- 3. Database: create if missing, back up ----------------------------------------------------------------
 Step "Database $($t.Database) on $SqlServer"
 Do-Step "create database if missing" { Invoke-Sql "IF DB_ID('$($t.Database)') IS NULL CREATE DATABASE [$($t.Database)];" }
+# Same mode EF gives the dev and test databases: readers don't wait for writers. A plain CREATE DATABASE leaves it off,
+# and the account locks (RowLocks.cs) could then deadlock with someone just looking at a balance.
+Do-Step 'readers do not block writers (READ_COMMITTED_SNAPSHOT)' {
+  Invoke-Sql "IF (SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '$($t.Database)') = 0 ALTER DATABASE [$($t.Database)] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;"
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backupFile = Join-Path $backupDir "$($t.Database)-$stamp-before-$commit.bak"
 Do-Step "backup -> $backupFile" {
@@ -122,7 +127,8 @@ Do-Step "app -> app-prev, publish-new -> app" {
   New-Item -ItemType Directory -Force (Join-Path $appDir 'logs') | Out-Null
 }
 Do-Step 'apply migrate.sql (as you, not the service)' {
-  & sqlcmd -S $SqlServer -E -C -b -d $t.Database -i $migrationSql
+  # -I: QUOTED_IDENTIFIER ON. sqlcmd turns it off by default, and creating filtered indexes then fails (Msg 1934).
+  & sqlcmd -S $SqlServer -E -C -b -I -d $t.Database -i $migrationSql
 }
 
 # ---- 5. Service (first run creates it) ----------------------------------------------------------------------
