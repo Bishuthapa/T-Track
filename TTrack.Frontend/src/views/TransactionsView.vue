@@ -11,6 +11,7 @@ import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { entriesApi } from '@/api/money'
 import type { EntryList as EntryPage, TransactionType } from '@/api/types'
+import { useToday } from '@/composables/useToday'
 import { useMoneyStore } from '@/stores/money'
 import { PERIODS, periodRange, toYmd, type Period } from '@/utils/dates'
 import { lastPageStart } from '@/utils/paging'
@@ -78,7 +79,7 @@ watch(filter, () => {
     else first.value = 0
   }, 250)
 })
-watch([first, () => money.revision], load, { immediate: true })
+watch([first, () => money.revision, useToday()], load, { immediate: true })
 </script>
 
 <template>

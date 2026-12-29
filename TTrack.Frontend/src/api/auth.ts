@@ -8,7 +8,6 @@ export const authApi = {
   register: (body: RegisterRequest) => api.post<AuthResponse>('/auth/register', body, noRefresh).then((r) => r.data),
   login: (email: string, password: string) =>
     api.post<AuthResponse>('/auth/login', { email, password }, noRefresh).then((r) => r.data),
-  logout: () => api.post('/auth/logout', null, noRefresh),
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post('/auth/change-password', { currentPassword, newPassword }),
   me: () => api.get<Me>('/me').then((r) => r.data),

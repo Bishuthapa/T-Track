@@ -11,6 +11,7 @@
 | D3 | Transfers never count as income or expense. Adjustments are shown separately. |
 | D4 | Charts with chart.js; every chart has a table view toggle (accessibility + export). |
 | D5 | **Scope switch** on every report and the dashboard: **Household** (Shared accounts + my Private) or **Just me** (accounts I own). Default from `UserSettings.DefaultReportScope`. All queries go through `money.VisibleLedger` (CONVENTIONS Rule 2). |
+| D7 | The dashboard's month figures leave out accounts that don't count in net worth, so all figures side by side are about the same accounts (2026-12-29). They follow the calendar on a page left open past midnight. |
 | D6 | New report **Spending by member**: Shared-account spending grouped by "added by". Never includes Private rows. |
 
 ## Dashboard widgets

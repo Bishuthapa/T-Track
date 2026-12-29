@@ -72,7 +72,7 @@ Steps:
 ## Release candidate: `develop` → `staging`
 
 1. PR `develop` → `staging`. CI green.
-2. Back up prod DB → restore as `TTrack_Staging` → run `scripts/deploy.ps1 -Tier staging` (applies migrations, restarts `TTrack-Staging`).
+2. Back up prod DB (`backup.ps1`) → restore as `TTrack_Staging` (`restore.ps1`) → run `scripts/deploy.ps1 -Tier staging` (applies migrations, restarts `TTrack-Staging`).
 3. **UAT:** walk the PR's manual UAT checklist; ask one family member to use staging for a day if the change affects them.
 4. Bugs → `fix/*` off `feature/integration`, flow back up. Don't fix on `staging`.
 

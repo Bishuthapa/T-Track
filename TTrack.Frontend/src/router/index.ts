@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { onIdentityChange, onSessionChange } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
+// Not loaded on demand like the others: signing out must get off the screen even when the server can't be reached.
+import LoginView from '@/views/LoginView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,7 +16,7 @@ declare module 'vue-router' {
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, title: 'Sign in' } },
+    { path: '/login', name: 'login', component: LoginView, meta: { public: true, title: 'Sign in' } },
     { path: '/register', name: 'register', component: () => import('@/views/RegisterView.vue'), meta: { public: true, title: 'Create account' } },
     {
       path: '/',
