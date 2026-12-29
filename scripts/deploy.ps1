@@ -122,7 +122,8 @@ Do-Step "app -> app-prev, publish-new -> app" {
   New-Item -ItemType Directory -Force (Join-Path $appDir 'logs') | Out-Null
 }
 Do-Step 'apply migrate.sql (as you, not the service)' {
-  & sqlcmd -S $SqlServer -E -C -b -d $t.Database -i $migrationSql
+  # -I: QUOTED_IDENTIFIER ON. sqlcmd turns it off by default, and creating filtered indexes then fails (Msg 1934).
+  & sqlcmd -S $SqlServer -E -C -b -I -d $t.Database -i $migrationSql
 }
 
 # ---- 5. Service (first run creates it) ----------------------------------------------------------------------
