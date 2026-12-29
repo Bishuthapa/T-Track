@@ -14,7 +14,7 @@
 | D6 | Payee optional, free text on the entry (income/expense only). **No shared payee table:** suggestions and the remembered category come only from entries the person can see, so a name typed on a Private account never shows up in someone else's autocomplete. |
 | D7 | Delete = soft delete with a 10-second undo toast. |
 | D8 | **Family mode.** Any member can add, edit or delete transactions on a Shared account; each row shows "added by". Rows on a Private account exist only for its owner. A transfer between a Private and a Shared account appears to others on the Shared side only, with the other side labelled "Private account". |
-| D9 | **What others see of a private move** (owner, 2026-12-29): date, amount on the visible side, who added it. Never the note, the account, its currency or the fee. Text search skips such entries, and filtering by an account you can't see is 404 — both would otherwise leak what is hidden. |
+| D9 | **What others see of a private move** (owner, 2026-12-29): date, amount on the visible side, who added it. Never the note, the private account or its currency. **A fee is shown when a Shared account paid it** (corrected 2026-12-29): that money left the Shared account, so hiding it would leave a balance that doesn't add up. A fee paid by the private account stays hidden with it. Text search skips such entries, and filtering by an account you can't see is 404 — both would otherwise leak what is hidden. |
 | D10 | An entry can be changed, deleted or restored only by someone who can see **every** account it touches (else 403): changing a private move would change a balance they can't see. |
 | D11 | The fee row belongs to its transfer: created, changed, deleted and restored with it. It can't be edited on its own. |
 

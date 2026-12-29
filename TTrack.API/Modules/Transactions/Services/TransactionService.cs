@@ -94,6 +94,9 @@ public sealed class TransactionService(
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Accounts.LockAsync([request.AccountId, request.ToAccountId], ct);
+        // Again, now that nobody else can be saving it: the first attempt may have finished while we waited, and the
+        // account may have changed since, so checking the rules first could refuse a repeat of something already saved.
+        if (await FindByRequestIdAsync(request.ClientRequestId, ct) is { } saved) return await ToDtoAsync(saved, ct);
         await ApplyAsync(entry, request, isNew: true, ct);
         try
         {
@@ -287,7 +290,8 @@ public sealed class TransactionService(
         return entry is null || (await VisibleAccountsAsync(entry, ct)).Count > 0 ? entry : throw new NotFoundException("Entry not found.");
     }
 
-    private async Task<TransactionDto> ToDtoAsync(Transaction entry, CancellationToken ct) => (await mapper.ToDtosAsync([entry], ct))[0];
+    private async Task<TransactionDto> ToDtoAsync(Transaction entry, CancellationToken ct) =>
+        (await mapper.ToDtosAsync([entry], ct)).SingleOrDefault() ?? throw new NotFoundException("Entry not found.");
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }
