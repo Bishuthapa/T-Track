@@ -1,6 +1,6 @@
 # Reports & Dashboard
 
-**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Still to do: charts with chart.js, net worth trend and change, account statement, tag, payee and spending-by-member reports, budget month as a period, and the 10k-entry speed check.
+**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Added the same day: spending by tag and by member and top payees (same call), `GET /reports/net-worth?date=…` for the 12-month trend, and a date-range statement on the account page. Still to do: charts with chart.js, the daily spend line and account balances on the dashboard, and budget month as a period.
 
 ## Decisions (owner, pending)
 

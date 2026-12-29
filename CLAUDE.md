@@ -98,7 +98,7 @@ Never commit directly to `develop`, `staging` or `main`. Start new work from `fe
 
 ## Current phase
 
-**Phase 1 — Accounts & Transactions: built and on `main` (PR #12, 2026-12-29)**, with fixes from a check before the first home install following. Phase 0 is on `main`; the staging tier is installed on the home PC (2026-12-29), and its one open exit criterion is an owner step: reaching it over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). In progress: **Phase 2 — Categories, Dashboard & Reports** (categories and the first reports are built). See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
+**Phase 1 — Accounts & Transactions: built and on `main` (PR #12, 2026-12-29)**, with fixes from a check before the first home install following. Phase 0 is on `main`; the staging tier is installed on the home PC (2026-12-29), and its one open exit criterion is an owner step: reaching it over Tailscale ([HOME-SETUP.md](docs/operations/HOME-SETUP.md)). In progress: **Phase 2 — Categories, Dashboard & Reports** (categories, tags and reports are built; dashboard charts are still to do). See [BUILD-PLAN.md](docs/architecture/BUILD-PLAN.md#phase-2--categories-dashboard--reports).
 
 ## Module status tracking
 

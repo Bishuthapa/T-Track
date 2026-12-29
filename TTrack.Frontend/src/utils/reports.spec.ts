@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Category } from '@/api/types'
+import { periodRange } from './dates'
 import { addMoney, lastMonths, monthlyFlow, previousRange, rollUp } from './reports'
 
 const category = (id: number, name: string, parentId: number | null = null): Category =>
@@ -36,6 +37,11 @@ describe('reports', () => {
       next.setDate(next.getDate() + 1)
       expect(next.toISOString().slice(0, 10)).toBe(m.from)
     })
+  })
+
+  it('filters a BS month as exactly its AD days', () => {
+    // Mangsir 2083: 17 November to 15 December 2026.
+    expect(periodRange('thisBsMonth', new Date(2026, 11, 1))).toEqual({ from: '2026-11-17', to: '2026-12-15' })
   })
 
   it('compares a month with the one before it', () => {

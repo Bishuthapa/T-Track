@@ -121,9 +121,9 @@ Scope:
 - **Reports** (Dapper over SQL views): Monthly summary (income, expense, savings rate); Category breakdown with month-over-month change; Cash-flow by month (12 months bar); Account statement for a date range; Tag report; **Spending by member** (Shared accounts only, "added by"). Every report filterable by AD or BS month and by scope: **Household** (Shared + my Private) or **Just me**.
 
 Exit criteria:
-- [ ] Report totals equal the transaction list totals for the same filter (test).
-- [ ] BS month filter (e.g. Mangsir 2083) returns exactly the AD dates in that month (test against NepaliCalendar).
-- [ ] Dashboard loads in < 1 s with 10k transactions.
+- [x] Report totals equal the transaction list totals for the same filter (test).
+- [x] BS month filter (e.g. Mangsir 2083) returns exactly the AD dates in that month (test against NepaliCalendar).
+- [x] Dashboard loads in < 1 s with 10k transactions (measured 2026-12-30 on LocalDB: its calls total about 0.13 s).
 
 ---
 
