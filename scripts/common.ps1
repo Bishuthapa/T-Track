@@ -24,9 +24,16 @@ function ConvertTo-SqlText([string]$text) { "N'" + $text.Replace("'", "''") + "'
 # changeable by every user of the PC.
 function Protect-Folder([string]$path, [string[]]$grants = @()) {
   New-Item -ItemType Directory -Force $path | Out-Null
-  Invoke-Native "folder rights on $path" {
-    & icacls $path /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' /Q | Out-Null
+  # A fresh list, so rights someone was given on the folder before don't stay.
+  $acl = New-Object Security.AccessControl.DirectorySecurity
+  $acl.SetAccessRuleProtection($true, $false)
+  foreach ($sid in 'S-1-5-32-544', 'S-1-5-18') {
+    $who = New-Object Security.Principal.SecurityIdentifier $sid
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule $who, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
   }
+  # Not Set-Acl: it also tries to write the owner and audit settings, which needs more rights than this.
+  $folder = Get-Item -LiteralPath $path -Force
+  if ($PSVersionTable.PSVersion.Major -ge 6) { [IO.FileSystemAclExtensions]::SetAccessControl($folder, $acl) } else { $folder.SetAccessControl($acl) }
   foreach ($grant in $grants) {
     Invoke-Native "folder rights on ${path}: $grant" { & icacls $path /grant:r $grant /Q | Out-Null }
   }

@@ -44,6 +44,38 @@ export function onIdentityChange(handler: () => void): void {
   identityChanged = handler
 }
 
+const SIGN_OUT_PENDING = 'ttrack.signOutPending'
+let signOutPending = false
+
+/**
+ * A sign-out the server hasn't confirmed. Only the server can end the session (its cookie is out of our reach), so this
+ * is remembered on the device: until it is confirmed, the cookie must never be used to sign the person in again.
+ */
+export function isSignOutPending(): boolean {
+  try {
+    return signOutPending || localStorage.getItem(SIGN_OUT_PENDING) !== null
+  } catch {
+    return signOutPending // storage blocked: remembered until the page closes
+  }
+}
+
+export function setSignOutPending(pending: boolean): void {
+  signOutPending = pending
+  try {
+    if (pending) localStorage.setItem(SIGN_OUT_PENDING, '1')
+    else localStorage.removeItem(SIGN_OUT_PENDING)
+  } catch {
+    // storage blocked: see above
+  }
+}
+
+/** Ends the session on the server. Throws when it can't be reached; the sign-out then stays pending. */
+export async function endSession(): Promise<void> {
+  setSignOutPending(true) // first: the page may be closed before the answer comes
+  await api.post('/auth/logout', null, { skipAuthRefresh: true, timeout: 10_000 })
+  setSignOutPending(false)
+}
+
 let inFlight: Promise<AuthResponse | null> | null = null
 const RETRY_AFTER_ROTATION_MS = 300
 
@@ -55,7 +87,7 @@ const RETRY_AFTER_ROTATION_MS = 300
 export function refreshSession(): Promise<AuthResponse | null> {
   if (switched) return Promise.resolve(null) // the page is about to reload
   const attempt = () => api.post<AuthResponse>('/auth/refresh', null, { skipAuthRefresh: true })
-  inFlight ??= attempt()
+  inFlight ??= (isSignOutPending() ? endSession().then(() => null) : attempt())
     // 409 = another tab refreshed with the same cookie a moment ago; the browser now holds the new cookie. Retry once.
     .catch(async (e: unknown) => {
       if (!isAxiosError(e) || e.response?.status !== 409) throw e
@@ -63,6 +95,10 @@ export function refreshSession(): Promise<AuthResponse | null> {
       return attempt()
     })
     .then((r) => {
+      if (!r || isSignOutPending()) {
+        setSession(null) // signed out, possibly while this refresh was under way
+        return null
+      }
       if (userId && r.data.user.userId !== userId) {
         // Don't take over the session here: the screens still show the first person's data, and the request that
         // triggered this must fail rather than be repeated in the second person's name.

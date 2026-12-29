@@ -35,6 +35,9 @@ async function onSubmit() {
   <AuthCard title="Sign in" subtitle="Your family's money, in one place.">
     <form novalidate @submit.prevent="onSubmit">
       <Message v-if="message" severity="error" class="mb">{{ message }}</Message>
+      <Message v-else-if="auth.signOutUnconfirmed" severity="warn" class="mb">
+        You are signed out on this screen, but T-Track couldn't be reached. Open it here again later to finish signing out.
+      </Message>
 
       <div class="field">
         <label for="email">Email</label>
