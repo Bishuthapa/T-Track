@@ -1,6 +1,6 @@
 import { api } from './client'
 import type {
-  Account, AccountDetail, Category, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, ReportScope, SaveAccount, SaveEntry,
+  Account, AccountDetail, Category, CategoryKind, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, ReportScope, SaveAccount, SaveEntry,
 } from './types'
 
 /** Drops empty filters so they don't travel as "accountId=". */
@@ -23,6 +23,11 @@ export const accountsApi = {
 
 export const categoriesApi = {
   list: () => api.get<Category[]>('/categories').then((r) => r.data),
+  create: (body: { name: string; kind: CategoryKind; parentId: number | null }) => api.post<Category>('/categories', body).then((r) => r.data),
+  update: (id: number, body: { name: string; parentId: number | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  archive: (id: number) => api.post(`/categories/${id}/archive`),
+  unarchive: (id: number) => api.post(`/categories/${id}/unarchive`),
+  merge: (id: number, targetId: number) => api.post(`/categories/${id}/merge-into/${targetId}`),
 }
 
 export const entriesApi = {

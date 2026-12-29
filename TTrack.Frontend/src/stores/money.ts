@@ -27,6 +27,7 @@ export const useMoneyStore = defineStore('money', () => {
     if (auth) return
     // Someone else may sign in on this device: nothing of mine may stay in memory, nor arrive late (see load).
     latest++
+    sessions++
     loadError.value = ''
     accounts.value = []
     categories.value = []
@@ -36,6 +37,7 @@ export const useMoneyStore = defineStore('money', () => {
   })
 
   let latest = 0
+  let sessions = 0
   /**
    * Never throws; a failure goes to loadError. Only the newest request may write: a slower, older answer is out of
    * date, and one from before a sign-out belongs to somebody else.
@@ -43,10 +45,11 @@ export const useMoneyStore = defineStore('money', () => {
   async function load() {
     const mine = ++latest
     try {
-      const [a, c] = await Promise.all([accountsApi.list(), loaded.value ? categories.value : categoriesApi.list()])
+      // Categories change only on their own settings tab, which calls reloadCategories().
+      const [a, c] = await Promise.all([accountsApi.list(), loaded.value ? null : categoriesApi.list()])
       if (mine !== latest) return
       accounts.value = a
-      categories.value = c
+      if (c) categories.value = c
       loaded.value = true
       loadError.value = ''
     } catch (e) {
@@ -57,6 +60,15 @@ export const useMoneyStore = defineStore('money', () => {
   async function changed() {
     revision.value++
     await load() // the change itself is saved, whatever this reload does
+  }
+
+  /** After categories change, and when their settings tab opens. Entries may have moved, so screens reload too. */
+  async function reloadCategories() {
+    const session = sessions
+    const list = await categoriesApi.list()
+    if (session !== sessions) return // answered after a sign-out
+    categories.value = list
+    revision.value++
   }
 
   function openNew(accountId: number | null = null) {
@@ -138,6 +150,6 @@ export const useMoneyStore = defineStore('money', () => {
 
   return {
     accounts, categories, loaded, loadError, revision, dialogOpen, editing, presetAccountId, defaultAccountId,
-    load, changed, openNew, openEdit, saveEntry, removeEntry, restoreEntry, saveAccount, archiveAccount, unarchiveAccount, removeAccount, categoryOptions,
+    load, changed, reloadCategories, openNew, openEdit, saveEntry, removeEntry, restoreEntry, saveAccount, archiveAccount, unarchiveAccount, removeAccount, categoryOptions,
   }
 })

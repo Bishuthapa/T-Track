@@ -135,6 +135,10 @@ export interface Category {
   kind: CategoryKind
   parentId: number | null
   isArchived: boolean
+  /** Used by the app itself (transfer fees): can be renamed, not archived or merged away. */
+  isProtected: boolean
+  /** Entries I can see. */
+  entryCount: number
 }
 
 export interface SaveEntry {
