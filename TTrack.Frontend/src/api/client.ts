@@ -50,7 +50,7 @@ const RETRY_AFTER_ROTATION_MS = 300
 /**
  * Exchange the refresh cookie for a new access token. However many requests fail with 401 at once, only ONE
  * refresh call is made (the server rotates the token, so a second parallel refresh would look like token theft
- * and sign the user out everywhere).
+ * and sign the user out everywhere). Null = signed out; it throws when the server gave no usable answer.
  */
 export function refreshSession(): Promise<AuthResponse | null> {
   if (switched) return Promise.resolve(null) // the page is about to reload
@@ -73,7 +73,11 @@ export function refreshSession(): Promise<AuthResponse | null> {
       setSession(r.data)
       return r.data
     })
-    .catch(() => {
+    .catch((e: unknown) => {
+      // Only the server saying "no" ends the session. When the home PC restarts or the connection drops there is no
+      // answer: the person stays signed in, keeps what they typed, and can try again.
+      const status = isAxiosError(e) ? e.response?.status : undefined
+      if (status !== 401 && status !== 403) throw e
       setSession(null)
       return null
     })
@@ -95,7 +99,9 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const status = error.response?.status
   if ((status !== 401 && status !== 403) || !config || config.skipAuthRefresh || config._retried) throw error
 
-  const session = await refreshSession()
+  const session = await refreshSession().catch((e: unknown) => {
+    throw status === 401 ? e : error // "can't reach T-Track" explains more than a bare 401; a 403 already says why
+  })
   if (!session) throw error
   config._retried = true
   config.headers.set('Authorization', `Bearer ${session.accessToken}`)

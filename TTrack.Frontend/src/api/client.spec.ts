@@ -131,6 +131,28 @@ describe('api client', () => {
     stop()
   })
 
+  it.each([
+    ['the PC is unreachable', undefined],
+    ['the server fails', 500],
+    ['too many attempts', 429],
+  ])('keeps the person signed in when a refresh gets no answer: %s', async (_, status) => {
+    api.defaults.adapter = async (config) => {
+      if (config.url !== '/auth/refresh') return reply(config, 401)
+      if (status) return reply(config, status)
+      throw new AxiosError('Network Error', 'ERR_NETWORK', config)
+    }
+    const listener = vi.fn()
+    const stop = onSessionChange(listener)
+
+    // The caller learns the real reason, not "401".
+    await expect(api.post('/transactions', {})).rejects.toSatisfy((e: AxiosError) => e.response?.status === status)
+
+    expect(listener).not.toHaveBeenCalled()
+    api.defaults.adapter = fakeServer(() => 200).adapter
+    expect((await api.get('/a')).data.ok).toBe('/a') // and it works again once the server is back
+    stop()
+  })
+
   it('refreshSession() shares one in-flight call', async () => {
     const server = fakeServer(() => 200)
     api.defaults.adapter = server.adapter

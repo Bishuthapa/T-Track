@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using TTrack.API.Platform.Errors;
 
 namespace TTrack.API.Platform.Auth;
@@ -8,10 +9,10 @@ namespace TTrack.API.Platform.Auth;
 [ApiController]
 [Route("api/v1/auth")]
 [EnableRateLimiting(RateLimits.Auth)]
-public sealed class AuthController(IAuthService auth) : ControllerBase
+public sealed class AuthController(IAuthService auth, IOptions<AuthOptions> options) : ControllerBase
 {
-    public const string RefreshCookie = "ttrack_refresh";
     private const string CookiePath = "/api/v1/auth";
+    private string RefreshCookie => options.Value.RefreshCookieName;
 
     [HttpGet("registration-status")]
     [AllowAnonymous]

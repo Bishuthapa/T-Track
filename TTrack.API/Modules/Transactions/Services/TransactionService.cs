@@ -31,6 +31,8 @@ public sealed class TransactionService(
             var me = current.RequireUserId();
             query = query.Where(t => db.Accounts.Any(a => a.OwnerUserId == me && (a.Id == t.AccountId || a.Id == t.ToAccountId)));
         }
+        if (f.NetWorthOnly)
+            query = query.Where(t => db.Accounts.Any(a => a.IncludeInNetWorth && (a.Id == t.AccountId || a.Id == t.ToAccountId)));
         if (f.AccountId is { } accountId)
         {
             // 404 for an account you can't see: otherwise its id could be guessed from which transfers match (D9).
