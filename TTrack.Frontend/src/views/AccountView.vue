@@ -73,13 +73,16 @@ async function run(action: () => Promise<unknown>) {
 }
 const fail = (detailText: string) => toast.add({ severity: 'error', summary: 'Not changed', detail: detailText, life: 6000 })
 
-async function archive(adjustToZero = false) {
-  const problem = await run(() => money.archiveAccount(id.value, adjustToZero))
+// The question stays open when the person moves to another account (e.g. browser back), so it must keep acting on the
+// account it was asked about, not on the one in the address bar.
+async function archive(adjustToZero = false, target = id.value) {
+  const problem = await run(() => money.archiveAccount(target, adjustToZero))
   if (!problem) return
   if (!problem.fields.balance) return fail(problem.message)
+  const name = money.accounts.find((a) => a.id === target)?.name ?? 'this account'
   confirm.require({
-    header: 'There is still money recorded here', message: problem.fields.balance,
-    acceptLabel: 'Correct to zero and archive', rejectLabel: 'Keep it open', accept: () => archive(true),
+    header: `There is still money in ${name}`, message: problem.fields.balance,
+    acceptLabel: 'Correct to zero and archive', rejectLabel: 'Keep it open', accept: () => archive(true, target),
   })
 }
 
@@ -89,13 +92,14 @@ async function unarchive() {
 }
 
 function remove() {
+  const target = id.value
   confirm.require({
     header: `Delete ${account.value?.name}?`, message: 'It has no entries, so nothing else is lost.', acceptLabel: 'Delete', rejectLabel: 'Keep',
     acceptProps: { severity: 'danger' },
     accept: async () => {
-      const problem = await run(() => accountsApi.remove(id.value))
+      const problem = await run(() => accountsApi.remove(target))
       if (problem) return fail(problem.message)
-      await router.replace({ name: 'accounts' })
+      if (id.value === target) await router.replace({ name: 'accounts' })
       await money.changed()
     },
   })
