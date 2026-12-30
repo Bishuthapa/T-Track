@@ -157,6 +157,8 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.ToTable("Category", "money");
             e.Property(x => x.Name).HasMaxLength(60).UseCollation(NameCollation);
             e.Property(x => x.SystemKey).HasMaxLength(40);
+            e.Property(x => x.Color).HasMaxLength(7);
+            e.Property(x => x.Icon).HasMaxLength(30);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
         });

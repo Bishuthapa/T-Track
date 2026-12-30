@@ -24,8 +24,9 @@ export const accountsApi = {
 
 export const categoriesApi = {
   list: () => api.get<Category[]>('/categories').then((r) => r.data),
-  create: (body: { name: string; kind: CategoryKind; parentId: number | null }) => api.post<Category>('/categories', body).then((r) => r.data),
-  update: (id: number, body: { name: string; parentId: number | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  create: (body: { name: string; kind: CategoryKind; parentId: number | null; color: string | null; icon: string | null }) => api.post<Category>('/categories', body).then((r) => r.data),
+  update: (id: number, body: { name: string; parentId: number | null; color: string | null; icon: string | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  move: (id: number, direction: 'up' | 'down') => api.post(`/categories/${id}/move-${direction}`),
   archive: (id: number) => api.post(`/categories/${id}/archive`),
   unarchive: (id: number) => api.post(`/categories/${id}/unarchive`),
   merge: (id: number, targetId: number) => api.post(`/categories/${id}/merge-into/${targetId}`),

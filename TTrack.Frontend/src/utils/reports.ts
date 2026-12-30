@@ -8,6 +8,8 @@ export const addMoney = (values: number[]) => values.reduce((sum, v) => sum + Ma
 export interface CategorySlice {
   id: number
   name: string
+  color?: string | null
+  icon?: string | null
   total: number
   /** Its subcategories' share of the total, largest first; empty when everything is on the parent itself. */
   children: { id: number; name: string; total: number }[]
@@ -26,6 +28,8 @@ export function rollUp(totals: CategoryTotal[], categories: Category[]): Categor
     .map(([id, rows]) => ({
       id,
       name: name(id),
+      color: byId.get(id)?.color,
+      icon: byId.get(id)?.icon,
       total: addMoney(rows.map((r) => r.total)),
       children: rows.some((r) => r.categoryId !== id)
         ? rows.map((r) => ({ id: r.categoryId, name: r.categoryId === id ? `${name(id)} (general)` : name(r.categoryId), total: r.total }))

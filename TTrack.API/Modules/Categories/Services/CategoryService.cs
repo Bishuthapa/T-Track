@@ -33,7 +33,11 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
         await CheckNameAsync(name, request.Kind, request.ParentId, null, ct);
         var last = await db.Categories.Where(c => c.Kind == request.Kind && c.ParentId == request.ParentId)
             .MaxAsync(c => (int?)c.SortOrder, ct);
-        var category = new Category { Name = name, Kind = request.Kind, ParentId = request.ParentId, SortOrder = (last ?? -1) + 1 };
+        var category = new Category
+        {
+            Name = name, Kind = request.Kind, ParentId = request.ParentId, SortOrder = (last ?? -1) + 1,
+            Color = request.Color, Icon = request.Icon,
+        };
         db.Categories.Add(category);
         await SaveNameAsync(ct);
         return ToDto(category, 0);
@@ -53,10 +57,30 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
                 throw new AppValidationException("parentId", $"{parent.Name} is archived.");
         }
         await CheckNameAsync(name, category.Kind, request.ParentId, id, ct);
+        if (category.ParentId != request.ParentId) // moved: it joins the end of its new neighbours
+            category.SortOrder = 1 + (await db.Categories.Where(c => c.Kind == category.Kind && c.ParentId == request.ParentId)
+                .MaxAsync(c => (int?)c.SortOrder, ct) ?? -1);
         category.Name = name;
         category.ParentId = request.ParentId;
+        category.Color = request.Color;
+        category.Icon = request.Icon;
         await SaveNameAsync(ct);
         return ToDto(category, await db.Transactions.CountAsync(t => t.CategoryId == id, ct));
+    }
+
+    public async Task MoveAsync(int id, bool up, CancellationToken ct)
+    {
+        var category = await FindAsync(id, ct);
+        var siblings = await db.Categories.Where(c => c.Kind == category.Kind && c.ParentId == category.ParentId)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
+        var at = siblings.FindIndex(c => c.Id == id);
+        // Past the archived ones: they are out of sight, so swapping with one would look like nothing happened.
+        var other = up ? siblings.Take(at).LastOrDefault(c => !c.IsArchived) : siblings.Skip(at + 1).FirstOrDefault(c => !c.IsArchived);
+        if (other is null) return;
+        var to = siblings.IndexOf(other);
+        (siblings[at], siblings[to]) = (other, siblings[at]);
+        for (var i = 0; i < siblings.Count; i++) siblings[i].SortOrder = i;
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task ArchiveAsync(int id, CancellationToken ct)
@@ -137,7 +161,7 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
     }
 
     private static CategoryDto ToDto(Category c, int entries) =>
-        new(c.Id, c.Name, c.Kind, c.ParentId, c.IsArchived, c.SystemKey is not null, entries);
+        new(c.Id, c.Name, c.Kind, c.ParentId, c.IsArchived, c.SystemKey is not null, entries, c.Color, c.Icon);
 
     private async Task<Category> FindAsync(int id, CancellationToken ct) =>
         await db.Categories.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("Category not found.");
