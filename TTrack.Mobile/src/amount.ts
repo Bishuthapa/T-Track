@@ -7,3 +7,10 @@ export function pressKey(amount: string, key: string): string {
   if (cents !== undefined) return cents.length >= 2 ? amount : amount + key
   return whole!.length >= 10 ? amount : amount + key
 }
+
+/** For show only: lakh grouping (1,00,000), keeping the decimals exactly as far as they are typed. */
+export function groupAmount(amount: string): string {
+  const [whole, cents] = amount.split('.')
+  const grouped = Number(whole || 0).toLocaleString('en-IN')
+  return cents === undefined ? grouped : `${grouped}.${cents}`
+}

@@ -7,7 +7,7 @@ import type { SaveEntry } from '@web/api/types'
 import { useRequestId } from '@web/composables/useRequestId'
 import { toYmd } from '@web/utils/dates'
 import { currencySymbol } from '@web/utils/money'
-import { pressKey } from '@/amount'
+import { groupAmount, pressKey } from '@/amount'
 import { errorText } from '@/api/errors'
 import { useMoney } from '@/stores/money'
 import { useSession } from '@/stores/session'
@@ -77,7 +77,7 @@ async function save() {
       <span class="muted">Today</span>
     </header>
 
-    <output class="amount">{{ currencySymbol(account?.currency ?? 'NPR') }} {{ amount || '0' }}</output>
+    <output class="amount">{{ currencySymbol(account?.currency ?? 'NPR') }} {{ groupAmount(amount) }}</output>
     <Message v-if="error" severity="error">{{ error }}</Message>
 
     <div class="pad">
