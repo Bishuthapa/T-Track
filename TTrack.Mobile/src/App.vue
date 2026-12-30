@@ -24,9 +24,16 @@ watch(
 )
 
 /** The way out when the address of the home PC changed: Retry would never succeed. */
+const leaving = ref(false)
+
 async function signInAgain() {
-  await logout()
-  await session.start()
+  leaving.value = true
+  try {
+    await logout()
+    await session.start()
+  } finally {
+    leaving.value = false
+  }
 }
 
 onMounted(() => {
@@ -34,8 +41,8 @@ onMounted(() => {
   if (!Capacitor.isNativePlatform()) return
   // Back closes quick-add first; from the home screen it leaves the app.
   void Phone.addListener('backButton', () => {
-    if (adding.value) adding.value = false
-    else void Phone.exitApp()
+    if (!adding.value) void Phone.exitApp()
+    else if (!money.saving) adding.value = false
   })
   void Phone.addListener('resume', () => {
     if (session.user) void money.load()
@@ -46,9 +53,9 @@ onMounted(() => {
 <template>
   <p v-if="session.state === 'starting'" class="muted">Opening T-Track…</p>
   <div v-else-if="session.state === 'offline'" class="stack">
-    <p>Cannot reach T-Track. Check Tailscale and that the home PC is on.</p>
+    <p>{{ session.error }}</p>
     <Button label="Retry" @click="session.start()" />
-    <Button label="Sign in again" text @click="signInAgain()" />
+    <Button label="Sign in again" text :loading="leaving" :disabled="leaving" @click="signInAgain()" />
   </div>
   <SignIn v-else-if="!session.user" />
   <QuickAdd v-else-if="adding" @close="adding = false" />

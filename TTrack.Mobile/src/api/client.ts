@@ -34,6 +34,9 @@ export function setServerUrl(url: string): void {
   localStorage.setItem(SERVER, url.trim().replace(/\/+$/, ''))
 }
 
+/** Goes up with every sign-out, so an answer asked for before one can't sign the person back in. */
+let signOuts = 0
+
 async function keep(auth: MobileAuth): Promise<void> {
   // Store first: the server has already retired the old token.
   await SecureStorage.set(REFRESH, auth.refreshToken)
@@ -43,8 +46,11 @@ async function keep(auth: MobileAuth): Promise<void> {
 
 async function forget(): Promise<void> {
   accessToken = null
-  await SecureStorage.remove(REFRESH)
-  onUser(null)
+  try {
+    await SecureStorage.remove(REFRESH)
+  } finally {
+    onUser(null)
+  }
 }
 
 export async function login(email: string, password: string): Promise<void> {
@@ -54,11 +60,12 @@ export async function login(email: string, password: string): Promise<void> {
 
 /** Always signs this phone out, reachable or not: the token is deleted from it. */
 export async function logout(): Promise<void> {
-  const refreshToken = await SecureStorage.get(REFRESH)
+  signOuts++
   try {
+    const refreshToken = await SecureStorage.get(REFRESH)
     await api.post('/auth/mobile/logout', { refreshToken }, { skipAuthRefresh: true })
   } catch {
-    // unreachable: the token expires on the server by itself
+    // unreachable, or the token can't be read: it expires on the server by itself
   }
   await forget()
 }
@@ -71,13 +78,20 @@ let inFlight: Promise<boolean> | null = null
  */
 export function refreshSession(): Promise<boolean> {
   inFlight ??= (async () => {
+    const before = signOuts
     const refreshToken = await SecureStorage.get(REFRESH)
     if (!refreshToken) return false
     try {
       const r = await api.post<MobileAuth>('/auth/mobile/refresh', { refreshToken }, { skipAuthRefresh: true })
+      if (before !== signOuts) {
+        // Signed out while waiting: end the session this answer just renewed, and keep nothing of it.
+        void api.post('/auth/mobile/logout', { refreshToken: r.data.refreshToken }, { skipAuthRefresh: true }).catch(() => undefined)
+        return false
+      }
       await keep(r.data)
       return true
     } catch (e) {
+      if (before !== signOuts) return false
       const status = isAxiosError(e) ? e.response?.status : undefined
       if (status !== 401 && status !== 403) throw e
       await forget()

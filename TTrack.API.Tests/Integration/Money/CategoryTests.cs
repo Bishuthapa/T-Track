@@ -78,6 +78,7 @@ public sealed class CategoryTests(ApiFixture fx) : IAsyncLifetime
         (await ListAsync(me)).Single(c => c.Id == pets.Id).Should().Match<CategoryDto>(c => c.Color == "#3b82f6" && c.Icon == "pi-heart");
 
         await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Color: "red;x"), Family.Json)).ShouldFailOnAsync("color");
+        await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Color: "#3b82f6\n"), Family.Json)).ShouldFailOnAsync("color");
         await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Icon: "pi-x y"), Family.Json)).ShouldFailOnAsync("icon");
     }
 

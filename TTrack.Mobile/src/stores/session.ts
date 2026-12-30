@@ -2,10 +2,14 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Me } from '@web/api/types'
 import { onSessionChange, refreshSession } from '@/api/client'
+import { errorText } from '@/api/errors'
 
 export const useSession = defineStore('session', () => {
   const user = ref<Me | null>(null)
   const state = ref<'starting' | 'offline' | 'ready'>('starting')
+
+  /** Why the last start() ended "offline": not always the connection. */
+  const error = ref('')
 
   onSessionChange((next) => {
     user.value = next
@@ -17,10 +21,11 @@ export const useSession = defineStore('session', () => {
     try {
       await refreshSession()
       state.value = 'ready'
-    } catch {
+    } catch (e) {
+      error.value = errorText(e)
       state.value = 'offline'
     }
   }
 
-  return { user, state, start }
+  return { user, state, error, start }
 })

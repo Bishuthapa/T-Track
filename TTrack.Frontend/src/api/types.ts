@@ -127,6 +127,8 @@ export interface NetWorth {
   owned: number
   owed: number
   otherCurrencies: { currency: string; total: number }[]
+  /** Opening balances of accounts opened after the asked date: not a gain, so left out of a change. */
+  openedSince: number
 }
 
 export interface Category {

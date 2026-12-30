@@ -43,7 +43,9 @@ public sealed record BalanceDto(decimal Balance, string Currency, DateOnly? AsOf
 public sealed record CurrencyTotalDto(string Currency, decimal Total);
 
 /// <param name="Total">Home-currency accounts only. Other currencies are listed, never converted (ACCOUNTS D3a).</param>
-public sealed record NetWorthDto(string Currency, decimal Total, decimal Owned, decimal Owed, IReadOnlyList<CurrencyTotalDto> OtherCurrencies);
+/// <param name="OpenedSince">Opening balances in <paramref name="Total"/>'s currency of accounts opened after the asked date.
+/// A change over time must leave them out: that money was not gained, only written down.</param>
+public sealed record NetWorthDto(string Currency, decimal Total, decimal Owned, decimal Owed, IReadOnlyList<CurrencyTotalDto> OtherCurrencies, decimal OpenedSince);
 
 /// <param name="SignedAmount">Effect on this account: positive in, negative out.</param>
 /// <param name="Balance">Balance right after this entry.</param>

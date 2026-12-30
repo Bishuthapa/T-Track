@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
@@ -21,17 +21,21 @@ const loading = ref(true)
 const loadError = ref('')
 const busy = ref<string | null>(null)
 
+let latest = 0
 async function load() {
+  const mine = ++latest
   loadError.value = ''
   try {
-    tags.value = await tagsApi.list()
+    const list = await tagsApi.list()
+    if (mine === latest) tags.value = list
   } catch (e) {
-    loadError.value = parseError(e).message
+    if (mine === latest) loadError.value = parseError(e).message
   } finally {
-    loading.value = false
+    if (mine === latest) loading.value = false
   }
 }
-onMounted(load)
+// Settings builds every tab at once: without this, a tag added later would be missing here.
+watch(() => money.revision, load, { immediate: true })
 
 const form = useForm()
 const renaming = ref<string | null>(null)
@@ -48,8 +52,7 @@ async function rename() {
   if (!(await form.submit(() => tagsApi.rename(renaming.value!, newName.value.trim())))) return
   renaming.value = null
   toast.add({ severity: 'success', summary: 'Tag renamed', life: 2000 })
-  await money.changed() // entries elsewhere show the old name until they reload
-  await load()
+  await money.changed() // entries elsewhere show the old name until they reload; this list too
 }
 
 function remove(tag: string) {
@@ -64,7 +67,6 @@ function remove(tag: string) {
         await tagsApi.remove(tag)
         toast.add({ severity: 'success', summary: 'Tag deleted', life: 2000 })
         await money.changed()
-        await load()
       } catch (e) {
         toast.add({ severity: 'error', summary: 'Not deleted', detail: parseError(e).message, life: 5000 })
       } finally {

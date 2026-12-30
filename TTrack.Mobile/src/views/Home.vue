@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { formatMoney } from '@web/utils/money'
@@ -9,6 +10,16 @@ import { useSession } from '@/stores/session'
 defineEmits<{ add: [] }>()
 const money = useMoney()
 const session = useSession()
+const leaving = ref(false)
+
+async function signOut() {
+  leaving.value = true
+  try {
+    await logout()
+  } finally {
+    leaving.value = false
+  }
+}
 </script>
 
 <template>
@@ -19,7 +30,7 @@ const session = useSession()
     </div>
     <div>
       <Button icon="pi pi-refresh" text rounded aria-label="Refresh" :loading="money.loading" @click="money.load()" />
-      <Button icon="pi pi-sign-out" text rounded aria-label="Sign out" @click="logout()" />
+      <Button icon="pi pi-sign-out" text rounded aria-label="Sign out" :loading="leaving" :disabled="leaving" @click="signOut()" />
     </div>
   </header>
 
