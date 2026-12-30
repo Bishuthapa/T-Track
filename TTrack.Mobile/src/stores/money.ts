@@ -11,7 +11,11 @@ export const useMoney = defineStore('money', () => {
   const loading = ref(false)
   const error = ref('')
 
+  // Only the newest request may write: a slow answer must not bring back old figures, or the last person's.
+  let latest = 0
+
   async function load() {
+    const mine = ++latest
     loading.value = true
     try {
       const [a, c, n] = await Promise.all([
@@ -19,14 +23,15 @@ export const useMoney = defineStore('money', () => {
         api.get<Category[]>('/categories'),
         api.get<NetWorth>('/accounts/net-worth'),
       ])
+      if (mine !== latest) return
       accounts.value = a.data
       categories.value = c.data
       netWorth.value = n.data
       error.value = ''
     } catch (e) {
-      error.value = errorText(e)
+      if (mine === latest) error.value = errorText(e)
     } finally {
-      loading.value = false
+      if (mine === latest) loading.value = false
     }
   }
 
@@ -37,6 +42,8 @@ export const useMoney = defineStore('money', () => {
 
   /** Nothing of one person's may stay for the next. */
   function clear() {
+    latest++
+    loading.value = false
     accounts.value = []
     categories.value = []
     netWorth.value = null
