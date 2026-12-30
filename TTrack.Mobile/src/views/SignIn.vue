@@ -6,7 +6,7 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { login, serverUrl, setServerUrl } from '@/api/client'
-import { errorText } from '@/api/errors'
+import { signInErrorText } from '@/api/errors'
 
 const native = Capacitor.isNativePlatform()
 const server = ref(serverUrl())
@@ -27,7 +27,7 @@ async function submit() {
     setServerUrl(server.value)
     await login(email.value, password.value)
   } catch (e) {
-    error.value = errorText(e)
+    error.value = signInErrorText(e)
   } finally {
     busy.value = false
   }

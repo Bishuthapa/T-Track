@@ -10,3 +10,17 @@ export function errorText(error: unknown): string {
   const problem = error.response.data
   return Object.values(problem?.errors ?? {})[0]?.[0] ?? problem?.detail ?? problem?.title ?? `Request failed (${error.response.status}).`
 }
+
+/**
+ * Sign-in only: an address that answers but has no app sign-in (an older T-Track, or a wrong port). T-Track gives a
+ * reason (`detail`) with its own refusals; a 401 without one means the address has no such route.
+ */
+export function signInErrorText(error: unknown): string {
+  if (isAxiosError<Problem>(error) && error.response) {
+    const { status, data } = error.response
+    if (status === 404 || status === 405 || (status === 401 && !data?.detail)) {
+      return 'No app sign-in at this address. Check the port, or update T-Track on the home PC.'
+    }
+  }
+  return errorText(error)
+}

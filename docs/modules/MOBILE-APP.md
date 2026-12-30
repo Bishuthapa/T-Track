@@ -1,6 +1,6 @@
 # Mobile App (T-Track on the phone)
 
-**Status:** in progress since 2026-12-30 (Phase 7, started before Phase 2 at the owner's request). First slice built: sign-in, balances, quick-add. A debug APK builds (2026-12-30); not yet tried on a phone. Code: `TTrack.Mobile/`, `TTrack.API/Platform/Auth/MobileAuthController.cs`. Same approach as `BISage.Mobile`.
+**Status:** in progress since 2026-12-30 (Phase 7, started before Phase 2 at the owner's request). First slice built: sign-in, balances, quick-add. A debug APK passed its first test on a phone (2026-12-30). Code: `TTrack.Mobile/`, `TTrack.API/Platform/Auth/MobileAuthController.cs`. Same approach as `BISage.Mobile`.
 
 ## Decisions
 
@@ -58,6 +58,18 @@ A debug APK is signed with this PC's debug key. The family version needs its own
 
 ## Tests
 Vitest for stores and offline queue; manual test sheet on a real Android phone before release.
+
+### Phone test sheet
+| Check | 2026-12-30, Samsung S26, debug APK, over Tailscale |
+|---|---|
+| Sign in with the home address | Pass |
+| Add an expense, balance follows | Pass |
+| Back in quick-add returns to balances | Pass |
+| Close the app and reopen: still signed in | Pass |
+| Tailscale off: "Cannot reach T-Track" with Retry | Pass |
+| Tailscale on, Retry: balances return, no new sign-in | Pass |
+
+Run against a test API from the branch, not the staging or production install.
 
 ## Not done / follow-ups
 Home-screen widget, SMS parsing of bank alerts (Android only, needs care with permissions), receipt photo.

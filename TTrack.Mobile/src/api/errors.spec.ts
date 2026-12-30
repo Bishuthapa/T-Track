@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosResponse } from 'axios'
 import { expect, it } from 'vitest'
-import { errorText } from './errors'
+import { errorText, signInErrorText } from './errors'
 
 const failed = (status: number, data: unknown = {}) =>
   new AxiosError('no', undefined, undefined, {}, { status, data } as AxiosResponse)
@@ -12,4 +12,9 @@ it('says home is unreachable when there is no answer, or only the proxy answers'
 
 it("shows the server's own reason", () => {
   expect(errorText(failed(400, { errors: { amount: ['Too large.'] } }))).toBe('Too large.')
+})
+
+it('tells a wrong address from a refused sign-in', () => {
+  expect(signInErrorText(failed(401, { title: 'Unauthorized' }))).toContain('No app sign-in')
+  expect(signInErrorText(failed(401, { title: 'Unauthorized', detail: 'This account has been deactivated.' }))).toBe('This account has been deactivated.')
 })
