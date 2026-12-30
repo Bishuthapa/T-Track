@@ -132,15 +132,22 @@ public sealed class ReportTests(ApiFixture fx) : IAsyncLifetime
         var food = await me.CategoryAsync("Groceries");
         var cash = await me.AddAccountAsync("Cash");
         var request = new SaveTransactionRequest(TransactionType.Expense, Jan1, 10, cash.Id, CategoryId: food,
-            Tags: ["\U0001F389", "\U0001F382", "work", "home loan", "\u0915", "\u0915\u200D", "strasse", "stra\u00DFe"]);
+            Tags: ["\U0001F389", "\U0001F382", "\u2705", "\u274C", "\u26FD", "\u26BD", "work", "Work", "home loan"]);
 
         var entry = await me.AddAsync(request);
-        entry.Tags.Should().BeEquivalentTo("\U0001F389", "\U0001F382", "work", "home", "loan", "\u0915", "strasse");
+        entry.Tags.Should().BeEquivalentTo("\U0001F389", "\U0001F382", "\u2705", "\u274C", "\u26FD", "\u26BD", "work", "home", "loan");
 
         var response = await me.Client.PutAsJsonAsync($"/api/v1/transactions/{entry.Id}", request with { Tags = ["Work"] }, Family.Json);
         response.EnsureSuccessStatusCode();
         (await me.GetOkAsync<TransactionDto>($"/api/v1/transactions/{entry.Id}")).Tags.Should().Equal("Work");
         (await me.ListAsync("&q=%23wor")).Items.Should().ContainSingle();
+
+        // Byte-for-byte columns, but people still don't care about capitals.
+        await me.AddAsync(request with { Tags = ["work"] });
+        (await me.ListAsync("&tag=WORK")).Items.Should().HaveCount(2);
+        (await me.ListAsync("&q=grocer")).Items.Should().HaveCount(2);
+        (await me.GetOkAsync<List<string>>("/api/v1/tags?q=WOR")).Should().ContainSingle();
+        (await ReportAsync(me)).SpendingByTag.Should().ContainSingle().Which.Total.Should().Be(20);
     }
 
     [Fact]
@@ -154,6 +161,17 @@ public sealed class ReportTests(ApiFixture fx) : IAsyncLifetime
 
         report.Adjustments.Should().Be(-30);
         report.Expense.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Another_members_private_corrections_stay_out()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var secret = await member.AddAccountAsync("Secret", opening: 100, visibility: Visibility.Private);
+        await member.AddAsync(new(TransactionType.Adjustment, Jan1, 40, secret.Id, AdjustmentDirection: AdjustmentDirection.Decrease, Note: "count"));
+
+        (await ReportAsync(owner)).Adjustments.Should().Be(0);
+        (await ReportAsync(member)).Adjustments.Should().Be(-40);
     }
 
     [Theory]
