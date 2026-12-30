@@ -4,7 +4,7 @@
 
 Tags are stored per entry (`money.TransactionTag`), not in a household-wide tag table, so a tag used only on someone's Private money is never suggested to anyone else. At most 10 per entry, 30 characters each. `GET /tags?q=` lists those on entries the caller sees in full.
 
-Built so far: merging is for the household owner, and moves every member's entries, private ones included. Entry counts include only entries the person asking can see. The `bank-fees` category can be renamed but not archived or merged away. There are no budget lines to move yet (Phase 3).
+Built so far: merging is for the household owner, and moves every member's entries, private ones and those of archived subcategories included. Entry counts include only entries the person asking can see. The `bank-fees` category can be renamed but not archived or merged away. There are no budget lines to move yet (Phase 3).
 
 ## Decisions (owner, pending)
 
