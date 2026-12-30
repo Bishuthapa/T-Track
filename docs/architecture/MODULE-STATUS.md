@@ -2,6 +2,8 @@
 
 **Last updated:** 2026-12-30 (17) — **Phone app started on `claude/mobile-quick-add` (Mobile, Auth).** First slice of Phase 7, built alongside Phase 2 at the owner's request: sign in with the home address, see net worth and every balance, and add today's expense or income with a number pad. Sign-in has its own endpoints for the app. Checked in a browser at phone size; then a debug APK passed its first test on an Android phone over Tailscale. The home install needs this version before the app can sign in to it. Still to do: biometric unlock, offline queue, this month, recent entries. 126 backend + 57 frontend + 10 mobile tests.
 
+**Last updated:** 2026-12-30 (17) — **The rest of Phase 2, on `feature/phase2-leftovers` (Categories, Transactions, Reports, Dashboard).** Categories can be given a colour and icon and put in order (migration `CategoryColorAndIcon`); tags can be renamed or deleted under Settings; Reports can show a budget month that starts on a salary day; the dashboard shows the 10 latest entries and the change in net worth since last month. 131 backend + 62 frontend tests. Not reviewed yet.
+
 **Last updated:** 2026-12-30 (16) — **Review of the fixes before promoting to develop: 5 findings, all fixed (Transactions, Categories, Reports).** Symbols such as ✅ and ❌ no longer collide as tags or category names (migration `NamesCompareByByte`); picking a payee no longer fills in an archived category; a slow refresh can't bring back an old category list.
 
 **Last updated:** 2026-12-30 (15) — **15 findings from a review of `feature/categories-editing`, all fixed there (Categories, Transactions, Reports, Accounts).** Most important: editing an entry keeps its archived category; a statement from the account's first day adds up; merging takes the entries of archived subcategories too; two emoji tags no longer fail to save (new migration `CategoriesTagsNameCollation`); categories changed on another device appear without a reload. Reports now shows balance corrections on their own.
@@ -45,8 +47,8 @@
 | Auth, Household & Settings | 0 | ✅ | ✅ | ✅ | ✅ 59 + 20 | Built (not live) |
 | Accounts | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
 | Transactions | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
-| Categories | 2 | ✅ draft | ✅ with tags | ✅ | ✅ | In progress: tag rename, colour, icon and reorder left |
-| Reports & Dashboard | 2 | ✅ draft | categories, tags, payees, members, net worth | Reports page and dashboard | ✅ | In progress: budget month and net worth change left |
+| Categories | 2 | ✅ draft | ✅ with tags, colour, icon and order | ✅ | ✅ | Built |
+| Reports & Dashboard | 2 | ✅ draft | categories, tags, payees, members, net worth | Reports page and dashboard | ✅ | Built |
 | Budgets | 3 | ✅ draft | — | — | — | Planned |
 | Recurring | 4 | ✅ draft | — | — | — | Planned |
 | Loans | 5 | ✅ draft | — | — | — | Planned |
