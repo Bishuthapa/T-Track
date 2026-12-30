@@ -38,18 +38,20 @@ export const useMoneyStore = defineStore('money', () => {
 
   let latest = 0
   let sessions = 0
+  let categoryRequest = 0 // load() and reloadCategories() both fetch them: the newest request wins
   /**
    * Never throws; a failure goes to loadError. Only the newest request may write: a slower, older answer is out of
    * date, and one from before a sign-out belongs to somebody else.
    */
   async function load() {
     const mine = ++latest
+    const request = ++categoryRequest
     try {
       // Categories every time too: someone else, or another device, may have added or merged one.
       const [a, c] = await Promise.all([accountsApi.list(), categoriesApi.list()])
       if (mine !== latest) return
       accounts.value = a
-      categories.value = c
+      if (request === categoryRequest) categories.value = c
       loaded.value = true
       loadError.value = ''
     } catch (e) {
@@ -65,9 +67,10 @@ export const useMoneyStore = defineStore('money', () => {
   /** After categories change, and when their settings tab opens. Entries may have moved, so screens reload too. */
   async function reloadCategories() {
     const session = sessions
+    const request = ++categoryRequest
     const list = await categoriesApi.list()
     if (session !== sessions) return // answered after a sign-out
-    categories.value = list
+    if (request === categoryRequest) categories.value = list
     revision.value++
   }
 

@@ -115,7 +115,8 @@ async function suggest(event: { query: string }) {
 }
 function pickPayee(p: PayeeSuggestion) {
   form.value.payee = p.name
-  form.value.categoryId ??= p.categoryId
+  // The category used last time may have been archived since.
+  if (categories.value.some((c) => c.id === p.categoryId)) form.value.categoryId ??= p.categoryId
 }
 
 // ---- Tags: typed freely, the ones used before offered as buttons ----
