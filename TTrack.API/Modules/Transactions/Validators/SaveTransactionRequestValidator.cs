@@ -18,6 +18,11 @@ public sealed class SaveTransactionRequestValidator : AbstractValidator<SaveTran
         RuleFor(x => x.Payee).MaximumLength(100).WithMessage("Use 100 characters or fewer.");
         RuleFor(x => x.Note).MaximumLength(500).WithMessage("Use 500 characters or fewer.");
 
+        RuleFor(x => x.Tags).Must(t => TransactionTag.Clean(t).Count <= TransactionTag.MaxPerEntry)
+            .WithMessage($"Use at most {TransactionTag.MaxPerEntry} tags.")
+            .Must(t => TransactionTag.Clean(t).All(n => n.Length <= TransactionTag.MaxLength))
+            .WithMessage($"Keep each tag to {TransactionTag.MaxLength} characters or fewer.");
+
         When(x => x.Type == TransactionType.Transfer, () =>
         {
             RuleFor(x => x.ToAccountId).NotNull().WithMessage("Pick the account the money goes to.")

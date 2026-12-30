@@ -37,7 +37,7 @@ function title(e: Entry): string {
 
 function details(e: Entry): string {
   const account = e.type === 'Transfer' ? null : e.accountName
-  return [e.payee, e.note, account, e.addedBy && `added by ${e.addedBy}`].filter(Boolean).join(' · ')
+  return [e.payee, e.note, e.tags.map((t) => `#${t}`).join(' '), account, e.addedBy && `added by ${e.addedBy}`].filter(Boolean).join(' · ')
 }
 
 function effect(row: EntryRow): { amount: number; tone?: 'in' | 'out' } {

@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using TTrack.API.Modules.Categories.Dtos;
+using TTrack.API.Modules.Categories.Entities;
 using TTrack.API.Platform.Household;
 using TTrack.API.Tests.Infrastructure;
 
@@ -21,6 +23,19 @@ public sealed class HouseholdIsolationTests(ApiFixture fx) : IAsyncLifetime
     public async Task DisposeAsync()
     {
         if (_open is not null) await _open.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Another_households_categories_cannot_be_seen_or_changed()
+    {
+        var (a, b) = await TwoHouseholdsAsync();
+        var mine = await a.PostOkAsync<CategoryDto>("/api/v1/categories", new CreateCategoryRequest("Only A", CategoryKind.Expense));
+        var theirs = await b.CategoryAsync("Food");
+
+        (await b.GetOkAsync<List<CategoryDto>>("/api/v1/categories")).Should().NotContain(c => c.Name == "Only A");
+        (await b.Client.PutAsJsonAsync($"/api/v1/categories/{mine.Id}", new UpdateCategoryRequest("Taken"), Family.Json)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await b.Client.PostAsync($"/api/v1/categories/{mine.Id}/archive", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await b.Client.PostAsync($"/api/v1/categories/{mine.Id}/merge-into/{theirs}", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private async Task<(Session A, Session B)> TwoHouseholdsAsync()

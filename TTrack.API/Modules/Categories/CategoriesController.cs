@@ -5,7 +5,7 @@ using TTrack.API.Modules.Categories.Services;
 
 namespace TTrack.API.Modules.Categories;
 
-/// <summary>Read-only in Phase 1. Not paged: a short pick list the forms need whole.</summary>
+/// <summary>Not paged: a short list the forms need whole. Nothing is ever deleted: categories are archived (CATEGORIES D4).</summary>
 [ApiController]
 [Authorize]
 [Route("api/v1/categories")]
@@ -13,4 +13,31 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
 {
     [HttpGet]
     public Task<IReadOnlyList<CategoryDto>> List(CancellationToken ct) => categories.ListAsync(ct);
+
+    [HttpPost]
+    public Task<CategoryDto> Create(CreateCategoryRequest request, CancellationToken ct) => categories.CreateAsync(request, ct);
+
+    [HttpPut("{id:int}")]
+    public Task<CategoryDto> Update(int id, UpdateCategoryRequest request, CancellationToken ct) => categories.UpdateAsync(id, request, ct);
+
+    [HttpPost("{id:int}/archive")]
+    public async Task<IActionResult> Archive(int id, CancellationToken ct)
+    {
+        await categories.ArchiveAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/unarchive")]
+    public async Task<IActionResult> Unarchive(int id, CancellationToken ct)
+    {
+        await categories.UnarchiveAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/merge-into/{targetId:int}")]
+    public async Task<IActionResult> Merge(int id, int targetId, CancellationToken ct)
+    {
+        await categories.MergeAsync(id, targetId, ct);
+        return NoContent();
+    }
 }
