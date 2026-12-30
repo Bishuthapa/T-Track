@@ -65,7 +65,7 @@
 | @primeuix/themes | ^2.0.3 | Aura preset; 3.x not MIT |
 | primeicons | ^7.0.0 | 8.x not MIT |
 | axios | ^1.21.0 | |
-| chart.js | ^4.6.1 | Dashboard + reports |
+| chart.js | ^4.6.1 | Not installed: the dashboard's two charts are plain SVG. Add only if a chart needs more. |
 | dayjs | ^1.11.23 | Dates (+ timezone plugin) |
 | dompurify | ^3.4.17 | If notes ever render as HTML |
 | vite / @vitejs/plugin-vue | ^8.3.5 / ^6.0.10 | |

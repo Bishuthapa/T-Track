@@ -1,6 +1,6 @@
 # Mobile App (T-Track on the phone)
 
-**Status:** in progress since 2026-12-30 (Phase 7, started before Phase 2 at the owner's request). First slice built: sign-in, balances, quick-add. A debug APK passed its first test on a phone (2026-12-30). Code: `TTrack.Mobile/`, `TTrack.API/Platform/Auth/MobileAuthController.cs`. Same approach as `BISage.Mobile`.
+**Status:** in progress since 2026-12-30 (Phase 7, built alongside Phase 2 at the owner's request). First slice built: sign-in, balances, quick-add. A debug APK passed its first test on a phone (2026-12-30). Code: `TTrack.Mobile/`, `TTrack.API/Platform/Auth/MobileAuthController.cs`. Same approach as `BISage.Mobile`.
 
 ## Decisions
 

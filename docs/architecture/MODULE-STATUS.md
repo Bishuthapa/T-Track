@@ -1,6 +1,14 @@
 # T-Track Module Status
 
-**Last updated:** 2026-12-30 (1) — **Phone app started on `claude/mobile-quick-add` (Mobile, Auth).** First slice of Phase 7, taken before Phase 2 at the owner's request: sign in with the home address, see net worth and every balance, and add today's expense or income with a number pad. Sign-in has its own endpoints for the app. Checked in a browser at phone size; then a debug APK passed its first test on an Android phone over Tailscale. The home install needs this version before the app can sign in to it. Still to do: biometric unlock, offline queue, this month, recent entries. 108 backend + 10 mobile tests.
+**Last updated:** 2026-12-30 (16) — **Phone app started on `claude/mobile-quick-add` (Mobile, Auth).** First slice of Phase 7, built alongside Phase 2 at the owner's request: sign in with the home address, see net worth and every balance, and add today's expense or income with a number pad. Sign-in has its own endpoints for the app. Checked in a browser at phone size; then a debug APK passed its first test on an Android phone over Tailscale. The home install needs this version before the app can sign in to it. Still to do: biometric unlock, offline queue, this month, recent entries. 125 backend + 56 frontend + 10 mobile tests.
+
+**Last updated:** 2026-12-30 (15) — **15 findings from a review of `feature/categories-editing`, all fixed there (Categories, Transactions, Reports, Accounts).** Most important: editing an entry keeps its archived category; a statement from the account's first day adds up; merging takes the entries of archived subcategories too; two emoji tags no longer fail to save (new migration `CategoriesTagsNameCollation`); categories changed on another device appear without a reload. Reports now shows balance corrections on their own.
+
+**Last updated:** 2026-12-30 (14) — **Dashboard charts on `feature/categories-editing` (Dashboard).** The dashboard now shows what was saved this month, a doughnut of spending by category, spending per day against last month, and every account's balance. Drawn as SVG, no new package. 56 frontend tests. Not reviewed yet.
+
+**Last updated:** 2026-12-30 (13) — **Phase 2, second part, on `feature/categories-editing` (Reports, Accounts, Transactions).** Entries can be tagged, searched and filtered by tag. Reports add spending by tag, shared spending by member, top payees and net worth month by month. An account page gives a statement for any dates with opening and closing balance. Adds a database migration (`TransactionTags`). With 10,000 entries the dashboard's calls took about 0.13 s on LocalDB. 117 backend + 53 frontend tests. Still to do from the Phase 2 design: charts (doughnut, daily spend line), account balances on the dashboard, budget month as a period, renaming and deleting tags, category colour, icon and reordering. Not reviewed yet.
+
+**Last updated:** 2026-12-30 (12) — **Phase 2, first part, on `feature/categories-editing` (Categories, Reports, Dashboard).** Categories can be added, renamed, moved, archived and merged under Settings. A new Reports page shows money in, money out and savings for a month (AD or BS) or any dates, spending and income by category with the change from the month before, and the last 12 months. The dashboard shows where this month's money went. Also: the first real install on the home PC (staging tier) worked on 2026-12-29. 114 backend + 51 frontend tests. Still open in Phase 2: tags, account statement, net worth trend, spending by member, payee report, and the 10k-entry dashboard speed check.
 
 **Last updated:** 2026-12-29 (11) — **The 3 security findings from the same review, fixed on `fix/platform-security-review` (Platform, Auth).** Signing out while the PC can't be reached now lasts: the app ends the session as soon as it is opened with a connection, instead of signing the person in again. Every deploy sets the service's own limited account, so a first install that stopped half way can't leave T-Track running with full rights on the PC. Closing `C:\TTrack` also removes rights someone was given on it earlier. 104 backend + 46 frontend tests.
 
@@ -35,8 +43,8 @@
 | Auth, Household & Settings | 0 | ✅ | ✅ | ✅ | ✅ 59 + 20 | Built (not live) |
 | Accounts | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
 | Transactions | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
-| Categories | 2 | ✅ draft | seeded list | pick list | ✅ | In progress |
-| Reports & Dashboard | 2 | ✅ draft | — | — | — | Planned |
+| Categories | 2 | ✅ draft | ✅ (no tags) | ✅ | ✅ | In progress |
+| Reports & Dashboard | 2 | ✅ draft | by category and day | first screen | ✅ | In progress |
 | Budgets | 3 | ✅ draft | — | — | — | Planned |
 | Recurring | 4 | ✅ draft | — | — | — | Planned |
 | Loans | 5 | ✅ draft | — | — | — | Planned |

@@ -15,6 +15,7 @@ using Serilog;
 using TTrack.API.Modules.Accounts.Queries;
 using TTrack.API.Modules.Accounts.Services;
 using TTrack.API.Modules.Categories.Services;
+using TTrack.API.Modules.Reports.Queries;
 using TTrack.API.Modules.Transactions.Services;
 using TTrack.API.Platform;
 using TTrack.API.Platform.Auth;
@@ -139,6 +140,7 @@ builder.Services.AddScoped<ILedgerQueries, LedgerQueries>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<ITransactionMapper, TransactionMapper>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<IReportQueries, ReportQueries>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 // ---- HTTP -------------------------------------------------------------------------------------------------

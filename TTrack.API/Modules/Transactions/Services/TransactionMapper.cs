@@ -21,6 +21,10 @@ public sealed class TransactionMapper(AppDbContext db) : ITransactionMapper
             .Where(f => f.FeeForTransactionId != null && transferIds.Contains(f.FeeForTransactionId.Value))
             .ToDictionaryAsync(f => f.FeeForTransactionId!.Value, f => f.Amount, ct);
 
+        var ids = entries.Select(t => t.Id).ToList();
+        var tags = (await db.TransactionTags.AsNoTracking().Where(x => ids.Contains(x.TransactionId)).ToListAsync(ct))
+            .ToLookup(x => x.TransactionId, x => x.Name);
+
         return entries.Where(IsVisible).Select(t =>
         {
             var from = accounts.GetValueOrDefault(t.AccountId);
@@ -42,7 +46,8 @@ public sealed class TransactionMapper(AppDbContext db) : ITransactionMapper
                 t.FeeForTransactionId,
                 members.GetValueOrDefault(t.CreatedByUserId, ""),
                 hidden,
-                CanEdit: !hidden && t.FeeForTransactionId is null && !from!.IsArchived && to?.IsArchived != true);
+                CanEdit: !hidden && t.FeeForTransactionId is null && !from!.IsArchived && to?.IsArchived != true,
+                Tags: hidden ? [] : tags[t.Id].Order().ToList()); // free text, withheld like the note (D9)
         }).ToList();
 
         // An account can turn private between the caller's query and this one. Then the entry isn't theirs to see.
