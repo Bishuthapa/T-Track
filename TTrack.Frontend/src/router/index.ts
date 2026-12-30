@@ -24,6 +24,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: 'Dashboard' } },
         { path: 'transactions', name: 'transactions', component: () => import('@/views/TransactionsView.vue'), meta: { title: 'Transactions' } },
+        { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { title: 'Reports' } },
         { path: 'accounts', name: 'accounts', component: () => import('@/views/AccountsView.vue'), meta: { title: 'Accounts' } },
         { path: 'accounts/:id(\\d+)', name: 'account', component: () => import('@/views/AccountView.vue'), meta: { title: 'Account' } },
         { path: 'settings/:tab?', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'Settings' } },

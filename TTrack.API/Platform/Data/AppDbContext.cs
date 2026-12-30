@@ -56,6 +56,13 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
+
+    /// <summary>
+    /// For names people type. Linguistic collations call many symbols equal (two emoji, ✅ and ❌), so these columns
+    /// compare byte for byte, and every query that should ignore case says so with ToUpper / UPPER.
+    /// </summary>
+    private const string NameCollation = "Latin1_General_100_BIN2";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -148,10 +155,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<Category>(e =>
         {
             e.ToTable("Category", "money");
-            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.Name).HasMaxLength(60).UseCollation(NameCollation);
             e.Property(x => x.SystemKey).HasMaxLength(40);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        b.Entity<TransactionTag>(e =>
+        {
+            e.ToTable("TransactionTag", "money");
+            e.HasKey(x => new { x.TransactionId, x.Name });
+            e.Property(x => x.Name).HasMaxLength(TransactionTag.MaxLength).UseCollation(NameCollation);
+            // Deleting an entry is a soft delete, so its tags stay for when it is restored.
+            e.HasOne<Transaction>().WithMany().HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.Name);
         });
 
         b.Entity<Transaction>(e =>

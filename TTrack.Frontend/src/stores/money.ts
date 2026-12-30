@@ -27,6 +27,7 @@ export const useMoneyStore = defineStore('money', () => {
     if (auth) return
     // Someone else may sign in on this device: nothing of mine may stay in memory, nor arrive late (see load).
     latest++
+    sessions++
     loadError.value = ''
     accounts.value = []
     categories.value = []
@@ -36,17 +37,21 @@ export const useMoneyStore = defineStore('money', () => {
   })
 
   let latest = 0
+  let sessions = 0
+  let categoryRequest = 0 // load() and reloadCategories() both fetch them: the newest request wins
   /**
    * Never throws; a failure goes to loadError. Only the newest request may write: a slower, older answer is out of
    * date, and one from before a sign-out belongs to somebody else.
    */
   async function load() {
     const mine = ++latest
+    const request = ++categoryRequest
     try {
-      const [a, c] = await Promise.all([accountsApi.list(), loaded.value ? categories.value : categoriesApi.list()])
+      // Categories every time too: someone else, or another device, may have added or merged one.
+      const [a, c] = await Promise.all([accountsApi.list(), categoriesApi.list()])
       if (mine !== latest) return
       accounts.value = a
-      categories.value = c
+      if (request === categoryRequest) categories.value = c
       loaded.value = true
       loadError.value = ''
     } catch (e) {
@@ -57,6 +62,16 @@ export const useMoneyStore = defineStore('money', () => {
   async function changed() {
     revision.value++
     await load() // the change itself is saved, whatever this reload does
+  }
+
+  /** After categories change, and when their settings tab opens. Entries may have moved, so screens reload too. */
+  async function reloadCategories() {
+    const session = sessions
+    const request = ++categoryRequest
+    const list = await categoriesApi.list()
+    if (session !== sessions) return // answered after a sign-out
+    if (request === categoryRequest) categories.value = list
+    revision.value++
   }
 
   function openNew(accountId: number | null = null) {
@@ -109,12 +124,15 @@ export const useMoneyStore = defineStore('money', () => {
     await changed()
   }
 
-  /** Categories of one kind with their parent's name, for pick lists. */
-  function categoryOptions(kind: CategoryKind) {
+  /**
+   * Categories of one kind with their parent's name, for pick lists. Archived ones are left out, except `keep`: the one
+   * an entry already has, or 'all' for filtering past entries.
+   */
+  function categoryOptions(kind: CategoryKind, keep: number | 'all' | null = null) {
     const names = new Map(categories.value.map((c) => [c.id, c.name]))
     return categories.value
-      .filter((c) => c.kind === kind && !c.isArchived)
-      .map((c) => ({ id: c.id, name: c.name, parent: c.parentId ? (names.get(c.parentId) ?? '') : '' }))
+      .filter((c) => c.kind === kind && (!c.isArchived || keep === 'all' || keep === c.id))
+      .map((c) => ({ id: c.id, name: c.isArchived ? `${c.name} (archived)` : c.name, parent: c.parentId ? (names.get(c.parentId) ?? '') : '' }))
   }
 
   /** The account to start a new entry with: the one last used on this device, else the first. */
@@ -138,6 +156,6 @@ export const useMoneyStore = defineStore('money', () => {
 
   return {
     accounts, categories, loaded, loadError, revision, dialogOpen, editing, presetAccountId, defaultAccountId,
-    load, changed, openNew, openEdit, saveEntry, removeEntry, restoreEntry, saveAccount, archiveAccount, unarchiveAccount, removeAccount, categoryOptions,
+    load, changed, reloadCategories, openNew, openEdit, saveEntry, removeEntry, restoreEntry, saveAccount, archiveAccount, unarchiveAccount, removeAccount, categoryOptions,
   }
 })
