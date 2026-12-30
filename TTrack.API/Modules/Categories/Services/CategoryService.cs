@@ -155,7 +155,8 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
 
     private async Task CheckNameAsync(string name, CategoryKind kind, int? parentId, int? exceptId, CancellationToken ct)
     {
-        if (await db.Categories.AnyAsync(c => c.Kind == kind && c.ParentId == parentId && c.Name == name && c.Id != exceptId, ct))
+        var upper = name.ToUpper();
+        if (await db.Categories.AnyAsync(c => c.Kind == kind && c.ParentId == parentId && c.Name.ToUpper() == upper && c.Id != exceptId, ct))
             throw new AppValidationException("name", NameTaken);
     }
 

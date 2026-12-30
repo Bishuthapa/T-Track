@@ -123,6 +123,10 @@ public sealed class CategoryTests(ApiFixture fx) : IAsyncLifetime
         var food = await me.CategoryAsync("Food");
         await AddAsync(me, "\U0001F354");
         await AddAsync(me, "\U0001F355");
+        await AddAsync(me, "\u26FD");
+        await AddAsync(me, "\u26BD");
+        await AddAsync(me, "Gym");
+        await (await TryAddAsync(me, "GYM")).ShouldFailOnAsync("name");
 
         (await PostAsync(me, $"{food}/archive")).EnsureSuccessStatusCode();
         await (await TryAddAsync(me, "Late", parent: food)).ShouldFailOnAsync("parentId");

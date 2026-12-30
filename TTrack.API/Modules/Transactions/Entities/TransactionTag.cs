@@ -14,16 +14,11 @@ public class TransactionTag
     public const int MaxPerEntry = 10;
 
     /// <summary>
-    /// Split on spaces and commas as the entry form does, without the leading '#', no blanks, and no two the database
-    /// would call the same.
+    /// Split on spaces and commas as the entry form does, without the leading '#', no blanks, no repeats in any case.
     /// </summary>
     public static List<string> Clean(IEnumerable<string?>? tags) =>
         (tags ?? []).SelectMany(t => (t ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             .SelectMany(t => t.Split(',', StringSplitOptions.RemoveEmptyEntries))
-            .Select(t => t.TrimStart('#')).Where(t => Key(t).Length > 0)
-            .DistinctBy(Key, StringComparer.OrdinalIgnoreCase).ToList();
-
-    /// <summary>What the column's collation ignores: invisible joiners, composed or decomposed accents, and ß as ss.</summary>
-    private static string Key(string name) =>
-        name.Normalize().Replace("\u200B", "").Replace("\u200C", "").Replace("\u200D", "").Replace("ß", "ss").Replace("ẞ", "SS");
+            .Select(t => t.TrimStart('#')).Where(t => t.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }

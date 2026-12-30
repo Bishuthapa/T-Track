@@ -265,7 +265,7 @@ namespace TTrack.API.Platform.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)")
-                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<int?>("ParentId")
                         .HasColumnType("int");
@@ -396,7 +396,7 @@ namespace TTrack.API.Platform.Data.Migrations
                     b.Property<string>("Name")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
-                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.HasKey("TransactionId", "Name");
 

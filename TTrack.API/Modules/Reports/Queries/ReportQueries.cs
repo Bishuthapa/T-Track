@@ -69,11 +69,11 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
 
         // An entry with two tags counts under both, so these do not add up to the total.
         var tags = (await db.Database.GetDbConnection().QueryAsync<NameTotalDto>(new CommandDefinition($"""
-            SELECT g.Name, -SUM(x.SignedAmount) AS Total
+            SELECT MIN(g.Name) AS Name, -SUM(x.SignedAmount) AS Total
             FROM (SELECT l.TransactionId, l.SignedAmount {spending}) x
             INNER JOIN money.TransactionTag g ON g.TransactionId = x.TransactionId
-            GROUP BY g.Name
-            ORDER BY Total DESC, g.Name
+            GROUP BY UPPER(g.Name)
+            ORDER BY Total DESC, Name
             """, p, cancellationToken: ct))).ToList();
 
         List<CategoryTotalDto> ByCategory(int type) => rows.Where(r => r.EntryType == type)

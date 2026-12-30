@@ -46,6 +46,26 @@ describe('money store', () => {
     expect(money.accounts.map((a) => a.name)).toEqual(['Ram cash'])
   })
 
+  it('keeps the newer categories when a slower load answers after them', async () => {
+    const money = useMoneyStore()
+    const answers: ((list: unknown[]) => void)[] = []
+    api.defaults.adapter = (config) =>
+      config.url === '/categories'
+        ? new Promise((resolve) => answers.push((list) => resolve(ok(config, list))))
+        : Promise.resolve(ok(config, []))
+
+    const slow = money.load()
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    const fresh = money.reloadCategories()
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    answers[1]!([{ id: 2, name: 'New' }])
+    await fresh
+    answers[0]!([{ id: 1, name: 'Old' }])
+    await slow
+
+    expect(money.categories.map((c) => c.name)).toEqual(['New'])
+  })
+
   it('reports a failed load and recovers on retry', async () => {
     const money = useMoneyStore()
     failCategories = true
