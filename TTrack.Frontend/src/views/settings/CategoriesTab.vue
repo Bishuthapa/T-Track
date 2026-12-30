@@ -98,15 +98,17 @@ function canMove(category: Category, step: -1 | 1) {
   return at >= 0 && !!siblings[at + step]
 }
 
+const moving = ref('') // which arrow is working: "12:up"
+
 async function move(category: Category, direction: 'up' | 'down') {
-  busyRow.value = category.id
+  moving.value = `${category.id}:${direction}`
   try {
     await categoriesApi.move(category.id, direction)
     await load()
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Not moved', detail: parseError(e).message, life: 5000 })
   } finally {
-    busyRow.value = null
+    moving.value = ''
   }
 }
 
@@ -185,8 +187,8 @@ async function merge() {
         </span>
         <span class="muted">{{ c.entryCount || '' }}{{ c.entryCount ? (c.entryCount === 1 ? ' entry' : ' entries') : '' }}</span>
         <span class="actions">
-          <Button v-if="!c.isArchived" icon="pi pi-arrow-up" text rounded size="small" severity="secondary" :disabled="busyRow !== null || !canMove(c, -1)" :aria-label="`Move ${c.name} up`" title="Move up" @click="move(c, 'up')" />
-          <Button v-if="!c.isArchived" icon="pi pi-arrow-down" text rounded size="small" severity="secondary" :disabled="busyRow !== null || !canMove(c, 1)" :aria-label="`Move ${c.name} down`" title="Move down" @click="move(c, 'down')" />
+          <Button v-if="!c.isArchived" icon="pi pi-arrow-up" text rounded size="small" severity="secondary" :loading="moving === `${c.id}:up`" :disabled="moving !== '' || busyRow !== null || !canMove(c, -1)" :aria-label="`Move ${c.name} up`" title="Move up" @click="move(c, 'up')" />
+          <Button v-if="!c.isArchived" icon="pi pi-arrow-down" text rounded size="small" severity="secondary" :loading="moving === `${c.id}:down`" :disabled="moving !== '' || busyRow !== null || !canMove(c, 1)" :aria-label="`Move ${c.name} down`" title="Move down" @click="move(c, 'down')" />
           <Button v-if="!c.parentId && !c.isArchived" icon="pi pi-plus" text rounded size="small" :aria-label="`Add under ${c.name}`" title="Add subcategory" @click="open(null, c.id)" />
           <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Edit ${c.name}`" title="Edit" @click="open(c)" />
           <Button v-if="auth.isOwner && !c.isProtected && !c.isArchived" icon="pi pi-arrow-right-arrow-left" text rounded size="small" :aria-label="`Merge ${c.name}`" title="Merge into another" @click="openMerge(c)" />
