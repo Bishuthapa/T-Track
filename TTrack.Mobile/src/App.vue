@@ -46,7 +46,7 @@ onMounted(() => {
 <template>
   <p v-if="session.state === 'starting'" class="muted">Opening T-Track…</p>
   <div v-else-if="session.state === 'offline'" class="stack">
-    <p>Cannot reach T-Track. Check Tailscale and that the home PC is on.</p>
+    <p>{{ session.error }}</p>
     <Button label="Retry" @click="session.start()" />
     <Button label="Sign in again" text @click="signInAgain()" />
   </div>
