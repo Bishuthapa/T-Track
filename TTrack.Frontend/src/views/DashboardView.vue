@@ -31,6 +31,8 @@ const greeting = computed(() => {
 })
 
 const worth = ref<NetWorth | null>(null)
+const worthBefore = ref<NetWorth | null>(null) // as it stood when last month ended
+const worthChange = computed(() => addMoney([worth.value?.total ?? 0, -(worthBefore.value?.total ?? 0)]))
 const month = ref<EntryPage | null>(null)
 const recent = ref<EntryPage | null>(null)
 const spending = ref<Report | null>(null)
@@ -58,16 +60,19 @@ async function load() {
   try {
     const range = periodRange('thisMonth', today.value)
     const scope = prefs.settings.defaultReportScope
-    const [w, m, r, s, p] = await Promise.all([
-      accountsApi.netWorth(prefs.settings.defaultReportScope),
+    const before = previousRange('thisMonth', today.value)!
+    const [w, wb, m, r, s, p] = await Promise.all([
+      accountsApi.netWorth(scope),
+      accountsApi.netWorth(scope, before.to),
       // Only its totals are shown, for the same accounts as the net worth beside them.
       entriesApi.list({ ...range, scope: prefs.settings.defaultReportScope, netWorthOnly: true, pageSize: 1 }),
-      entriesApi.list({ pageSize: 8 }),
+      entriesApi.list({ pageSize: 10 }),
       reportsApi.get({ from: range.from!, to: range.to!, scope, netWorthOnly: true }),
-      reportsApi.get({ ...previousRange('thisMonth', today.value)!, scope, netWorthOnly: true }),
+      reportsApi.get({ ...before, scope, netWorthOnly: true }),
     ])
     if (mine !== latest) return
     worth.value = w
+    worthBefore.value = wb
     month.value = m
     recent.value = r
     spending.value = s
@@ -109,6 +114,9 @@ function retry() {
         <RouterLink :to="{ name: 'accounts' }" class="card">
           <span class="muted">{{ prefs.settings.defaultReportScope === 'Me' ? 'My net worth' : 'Net worth' }}</span>
           <MoneyText class="big" :amount="worth.total" :currency="worth.currency" tone="balance" />
+          <span v-if="worthBefore && worthChange" class="muted">
+            <MoneyText :amount="worthChange" :currency="worth.currency" :tone="worthChange > 0 ? 'in' : 'out'" sign /> since last month
+          </span>
         </RouterLink>
         <RouterLink :to="{ name: 'transactions' }" class="card">
           <span class="muted">In this month</span>
