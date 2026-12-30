@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-12-30 (16) — **Review of the fixes before promoting to develop: 5 findings, all fixed (Transactions, Categories, Reports).** Symbols such as ✅ and ❌ no longer collide as tags or category names (migration `NamesCompareByByte`); picking a payee no longer fills in an archived category; a slow refresh can't bring back an old category list.
+
 **Last updated:** 2026-12-30 (15) — **15 findings from a review of `feature/categories-editing`, all fixed there (Categories, Transactions, Reports, Accounts).** Most important: editing an entry keeps its archived category; a statement from the account's first day adds up; merging takes the entries of archived subcategories too; two emoji tags no longer fail to save (new migration `CategoriesTagsNameCollation`); categories changed on another device appear without a reload. Reports now shows balance corrections on their own.
 
 **Last updated:** 2026-12-30 (14) — **Dashboard charts on `feature/categories-editing` (Dashboard).** The dashboard now shows what was saved this month, a doughnut of spending by category, spending per day against last month, and every account's balance. Drawn as SVG, no new package. 56 frontend tests. Not reviewed yet.
@@ -41,8 +43,8 @@
 | Auth, Household & Settings | 0 | ✅ | ✅ | ✅ | ✅ 59 + 20 | Built (not live) |
 | Accounts | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
 | Transactions | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
-| Categories | 2 | ✅ draft | ✅ (no tags) | ✅ | ✅ | In progress |
-| Reports & Dashboard | 2 | ✅ draft | by category and day | first screen | ✅ | In progress |
+| Categories | 2 | ✅ draft | ✅ with tags | ✅ | ✅ | In progress: tag rename, colour, icon and reorder left |
+| Reports & Dashboard | 2 | ✅ draft | categories, tags, payees, members, net worth | Reports page and dashboard | ✅ | In progress: budget month and net worth change left |
 | Budgets | 3 | ✅ draft | — | — | — | Planned |
 | Recurring | 4 | ✅ draft | — | — | — | Planned |
 | Loans | 5 | ✅ draft | — | — | — | Planned |
