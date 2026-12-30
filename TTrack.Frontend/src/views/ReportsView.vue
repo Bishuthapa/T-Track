@@ -68,7 +68,9 @@ async function load() {
     year.value = twelve
     worth.value = points
   } catch (e) {
-    if (mine === latest) error.value = parseError(e).message
+    if (mine !== latest) return
+    const { message, fields } = parseError(e)
+    error.value = fields.to ?? message // no field to highlight here
   } finally {
     if (mine === latest) loading.value = false
   }
@@ -80,6 +82,9 @@ const earned = computed(() => rollUp(report.value?.incomeByCategory ?? [], money
 const spentBefore = computed(() => before.value && new Map(rollUp(before.value.expenseByCategory, money.categories).map((s) => [s.id, s.total])))
 const saved = computed(() => addMoney([report.value?.income ?? 0, -(report.value?.expense ?? 0)]))
 const savingsRate = computed(() => (report.value && report.value.income > 0 ? Math.round((saved.value / report.value.income) * 100) : null))
+
+/** "Choose dates" with a date still missing: whatever was loaded before belongs to another period. */
+const unpicked = computed(() => period.value === 'custom' && !range.value.from)
 
 const flow = computed(() => monthlyFlow(year.value?.days ?? [], months.value))
 const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.income, m.expense])))
@@ -95,7 +100,8 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
       <SelectButton v-model="scope" :options="SCOPES" option-label="label" option-value="value" :allow-empty="false" aria-label="Whose money" />
     </div>
 
-    <Message v-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
+    <p v-if="unpicked" class="muted">Pick both dates to see the report.</p>
+    <Message v-else-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
     <Skeleton v-else-if="!report || !year || !money.loaded" height="12rem" />
     <div v-else :class="{ stale: loading }">
       <div class="totals">
@@ -106,6 +112,10 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
           <MoneyText class="big" :amount="saved" :currency="report.currency" tone="balance" />
         </div>
       </div>
+
+      <p v-if="report.adjustments" class="muted">
+        Balance corrections: <MoneyText :amount="report.adjustments" :currency="report.currency" tone="balance" />. Neither money in nor out.
+      </p>
 
       <h2>Spending by category</h2>
       <CategoryBars v-if="spent.length" :slices="spent" :total="report.expense" :currency="report.currency" :previous="spentBefore ?? undefined" detailed />

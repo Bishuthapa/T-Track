@@ -125,6 +125,37 @@ public sealed class ReportTests(ApiFixture fx) : IAsyncLifetime
         await (await owner.TryAddAsync(update with { Tags = [new string('x', 31)] })).ShouldFailOnAsync("tags");
     }
 
+    [Fact]
+    public async Task Tags_the_database_would_confuse_save_cleanly_respell_and_search_with_a_hash()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var food = await me.CategoryAsync("Groceries");
+        var cash = await me.AddAccountAsync("Cash");
+        var request = new SaveTransactionRequest(TransactionType.Expense, Jan1, 10, cash.Id, CategoryId: food,
+            Tags: ["\U0001F389", "\U0001F382", "work", "home loan", "\u0915", "\u0915\u200D", "strasse", "stra\u00DFe"]);
+
+        var entry = await me.AddAsync(request);
+        entry.Tags.Should().BeEquivalentTo("\U0001F389", "\U0001F382", "work", "home", "loan", "\u0915", "strasse");
+
+        var response = await me.Client.PutAsJsonAsync($"/api/v1/transactions/{entry.Id}", request with { Tags = ["Work"] }, Family.Json);
+        response.EnsureSuccessStatusCode();
+        (await me.GetOkAsync<TransactionDto>($"/api/v1/transactions/{entry.Id}")).Tags.Should().Equal("Work");
+        (await me.ListAsync("&q=%23wor")).Items.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Balance_corrections_are_reported_on_their_own()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var cash = await me.AddAccountAsync("Cash", opening: 100);
+        await me.AddAsync(new(TransactionType.Adjustment, Jan1, 30, cash.Id, AdjustmentDirection: AdjustmentDirection.Decrease, Note: "count"));
+
+        var report = await ReportAsync(me);
+
+        report.Adjustments.Should().Be(-30);
+        report.Expense.Should().Be(0);
+    }
+
     [Theory]
     [InlineData("2026-02-01", "2026-01-01")]
     [InlineData("2025-01-01", "2026-12-31")]

@@ -8,11 +8,6 @@ using TTrack.API.Platform.Household.Entities;
 
 namespace TTrack.API.Modules.Reports.Queries;
 
-public interface IReportQueries
-{
-    Task<ReportDto> ReportAsync(DateOnly from, DateOnly to, ReportScope scope, bool netWorthOnly, CancellationToken ct);
-}
-
 public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHouseholdInfo household) : IReportQueries
 {
     private sealed record Row(DateTime EntryDate, int EntryType, int CategoryId, decimal Total);
@@ -41,6 +36,15 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
             GROUP BY l.EntryDate, l.EntryType, l.CategoryId
             """, p, cancellationToken: ct))).ToList();
 
+        // Balance corrections are neither income nor expense; shown on their own, signed (D3). Adjustment is type 3.
+        var adjustments = await db.Database.GetDbConnection().ExecuteScalarAsync<decimal>(new CommandDefinition("""
+            SELECT COALESCE(SUM(l.SignedAmount), 0)
+            FROM money.VisibleLedger(@HouseholdId, @UserId, @Scope) l
+            INNER JOIN money.Account a ON a.Id = l.AccountId
+            WHERE l.EntryType = 3 AND l.Currency = @Home AND l.EntryDate >= @From AND l.EntryDate <= @To
+              AND (@NetWorthOnly = 0 OR a.IncludeInNetWorth = 1)
+            """, p, cancellationToken: ct));
+
         // Spending under the same filter, split two more ways. Shared accounts have Visibility 0.
         const string spending = """
             FROM money.VisibleLedger(@HouseholdId, @UserId, @Scope) l
@@ -54,12 +58,13 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
         var names = await db.HouseholdMembers.AsNoTracking().ToDictionaryAsync(m => m.UserId, m => m.DisplayName, ct);
         // The payee is not in the ledger view; join back to the entry, which the ledger has already filtered.
         var payees = (await db.Database.GetDbConnection().QueryAsync<NameTotalDto>(new CommandDefinition($"""
-            SELECT TOP 10 t.Payee AS Name, -SUM(x.SignedAmount) AS Total
+            SELECT t.Payee AS Name, -SUM(x.SignedAmount) AS Total
             FROM (SELECT l.TransactionId, l.SignedAmount {spending}) x
             INNER JOIN money.Transactions t ON t.Id = x.TransactionId
             WHERE t.Payee IS NOT NULL
             GROUP BY t.Payee
             ORDER BY Total DESC, Name
+            OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY
             """, p, cancellationToken: ct))).ToList();
 
         // An entry with two tags counts under both, so these do not add up to the total.
@@ -87,6 +92,6 @@ public sealed class ReportQueries(AppDbContext db, ICurrentMember current, IHous
             rows.Where(r => r.EntryType == 1).Sum(r => r.Total),
             ByCategory(0), ByCategory(1), days,
             members.Select(m => new NameTotalDto(names.GetValueOrDefault(m.UserId, ""), m.Total)).OrderByDescending(m => m.Total).ToList(),
-            payees, tags);
+            payees, tags, adjustments);
     }
 }

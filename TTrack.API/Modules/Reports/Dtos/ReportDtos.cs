@@ -25,4 +25,5 @@ public sealed record ReportDto(
     IReadOnlyList<DayTotalDto> Days,
     IReadOnlyList<NameTotalDto> SharedByMember,
     IReadOnlyList<NameTotalDto> TopPayees,
-    IReadOnlyList<NameTotalDto> SpendingByTag);
+    IReadOnlyList<NameTotalDto> SpendingByTag,
+    decimal Adjustments);

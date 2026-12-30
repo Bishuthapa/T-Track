@@ -242,6 +242,8 @@ export interface Report {
   topPayees: NameTotal[]
   /** An entry with two tags counts under both. */
   spendingByTag: NameTotal[]
+  /** Balance corrections, signed. */
+  adjustments: number
 }
 
 export interface NameTotal {
