@@ -32,7 +32,9 @@ const greeting = computed(() => {
 
 const worth = ref<NetWorth | null>(null)
 const worthBefore = ref<NetWorth | null>(null) // as it stood when last month ended
-const worthChange = computed(() => addMoney([worth.value?.total ?? 0, -(worthBefore.value?.total ?? 0)]))
+const worthChange = computed(() =>
+  addMoney([worth.value?.total ?? 0, -(worthBefore.value?.total ?? 0), -(worthBefore.value?.openedSince ?? 0)]),
+)
 const month = ref<EntryPage | null>(null)
 const recent = ref<EntryPage | null>(null)
 const spending = ref<Report | null>(null)
