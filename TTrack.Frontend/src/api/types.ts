@@ -139,6 +139,10 @@ export interface Category {
   isProtected: boolean
   /** Entries I can see. */
   entryCount: number
+  /** "#rrggbb" */
+  color?: string | null
+  /** A PrimeIcons class, e.g. "pi-car". */
+  icon?: string | null
 }
 
 export interface SaveEntry {

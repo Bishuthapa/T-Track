@@ -238,6 +238,10 @@ namespace TTrack.API.Platform.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -248,6 +252,10 @@ namespace TTrack.API.Platform.Data.Migrations
 
                     b.Property<int>("HouseholdId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");

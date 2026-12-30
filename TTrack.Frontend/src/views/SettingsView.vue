@@ -11,10 +11,11 @@ import PreferencesTab from './settings/PreferencesTab.vue'
 import SecurityTab from './settings/SecurityTab.vue'
 import HouseholdTab from './settings/HouseholdTab.vue'
 import CategoriesTab from './settings/CategoriesTab.vue'
+import TagsTab from './settings/TagsTab.vue'
 
 const route = useRoute()
 const router = useRouter()
-const tabs = ['profile', 'preferences', 'security', 'household', 'categories'] as const
+const tabs = ['profile', 'preferences', 'security', 'household', 'categories', 'tags'] as const
 
 // The tab lives in the URL (/settings/household) so it can be linked to and survives a refresh.
 const active = computed({
@@ -35,6 +36,7 @@ const active = computed({
         <Tab value="security"><i class="pi pi-lock" /> Security</Tab>
         <Tab value="household"><i class="pi pi-users" /> Household</Tab>
         <Tab value="categories"><i class="pi pi-tags" /> Categories</Tab>
+        <Tab value="tags"><i class="pi pi-hashtag" /> Tags</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="profile"><ProfileTab /></TabPanel>
@@ -42,6 +44,7 @@ const active = computed({
         <TabPanel value="security"><SecurityTab /></TabPanel>
         <TabPanel value="household"><HouseholdTab /></TabPanel>
         <TabPanel value="categories"><CategoriesTab /></TabPanel>
+        <TabPanel value="tags"><TagsTab /></TabPanel>
       </TabPanels>
     </Tabs>
   </section>

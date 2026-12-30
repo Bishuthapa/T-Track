@@ -11,11 +11,13 @@ import SelectButton from 'primevue/selectbutton'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import ToggleSwitch from 'primevue/toggleswitch'
+import CategoryMark from '@/components/CategoryMark.vue'
 import { categoriesApi } from '@/api/money'
 import type { Category, CategoryKind } from '@/api/types'
 import { useForm } from '@/composables/useForm'
 import { useAuthStore } from '@/stores/auth'
 import { useMoneyStore } from '@/stores/money'
+import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/utils/categoryLook'
 import { parseError } from '@/utils/problem'
 
 const auth = useAuthStore()
@@ -54,6 +56,8 @@ const dialogOpen = ref(false)
 const editing = ref<Category | null>(null)
 const name = ref('')
 const parentId = ref<number | null>(null)
+const color = ref<string | null>(null)
+const icon = ref<string | null>(null)
 
 /** Only a top-level category can be a parent, and one with subcategories stays at the top (two levels). */
 const parents = computed(() => money.categories.filter((c) => c.kind === kind.value && !c.parentId && (!c.isArchived || c.id === editing.value?.parentId) && c.id !== editing.value?.id))
@@ -64,6 +68,8 @@ function open(category: Category | null, parent: number | null = null) {
   editing.value = category
   name.value = category?.name ?? ''
   parentId.value = category?.parentId ?? parent
+  color.value = category?.color ?? null
+  icon.value = category?.icon ?? null
   dialogOpen.value = true
 }
 
@@ -73,7 +79,7 @@ async function save() {
     form.errors.name = 'Name is required.'
     return
   }
-  const body = { name: name.value.trim(), parentId: parentId.value }
+  const body = { name: name.value.trim(), parentId: parentId.value, color: color.value, icon: icon.value }
   const ok = await form.submit(async () => {
     if (editing.value) await categoriesApi.update(editing.value.id, body)
     else await categoriesApi.create({ ...body, kind: kind.value })
@@ -82,6 +88,26 @@ async function save() {
   dialogOpen.value = false
   toast.add({ severity: 'success', summary: editing.value ? 'Category changed' : 'Category added', life: 2000 })
   await load()
+}
+
+// ---- Order ----
+/** Whether a neighbour with the same parent is shown above or below it. */
+function canMove(category: Category, step: -1 | 1) {
+  const siblings = money.categories.filter((c) => c.kind === category.kind && c.parentId === category.parentId && !c.isArchived)
+  const at = siblings.findIndex((c) => c.id === category.id)
+  return at >= 0 && !!siblings[at + step]
+}
+
+async function move(category: Category, direction: 'up' | 'down') {
+  busyRow.value = category.id
+  try {
+    await categoriesApi.move(category.id, direction)
+    await load()
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Not moved', detail: parseError(e).message, life: 5000 })
+  } finally {
+    busyRow.value = null
+  }
 }
 
 // ---- Archive and merge ----
@@ -153,11 +179,14 @@ async function merge() {
     <ul v-else class="list">
       <li v-for="c in rows" :key="c.id" :class="{ child: c.parentId, archived: c.isArchived }">
         <span class="name">
+          <CategoryMark :color="c.color" :icon="c.icon" />
           {{ c.name }}
           <Tag v-if="c.isArchived" value="Archived" severity="secondary" />
         </span>
         <span class="muted">{{ c.entryCount || '' }}{{ c.entryCount ? (c.entryCount === 1 ? ' entry' : ' entries') : '' }}</span>
         <span class="actions">
+          <Button v-if="!c.isArchived" icon="pi pi-arrow-up" text rounded size="small" severity="secondary" :disabled="busyRow !== null || !canMove(c, -1)" :aria-label="`Move ${c.name} up`" title="Move up" @click="move(c, 'up')" />
+          <Button v-if="!c.isArchived" icon="pi pi-arrow-down" text rounded size="small" severity="secondary" :disabled="busyRow !== null || !canMove(c, 1)" :aria-label="`Move ${c.name} down`" title="Move down" @click="move(c, 'down')" />
           <Button v-if="!c.parentId && !c.isArchived" icon="pi pi-plus" text rounded size="small" :aria-label="`Add under ${c.name}`" title="Add subcategory" @click="open(null, c.id)" />
           <Button icon="pi pi-pencil" text rounded size="small" :aria-label="`Edit ${c.name}`" title="Edit" @click="open(c)" />
           <Button v-if="auth.isOwner && !c.isProtected && !c.isArchived" icon="pi pi-arrow-right-arrow-left" text rounded size="small" :aria-label="`Merge ${c.name}`" title="Merge into another" @click="openMerge(c)" />
@@ -180,6 +209,20 @@ async function merge() {
           <Select v-model="parentId" input-id="category-parent" :options="parents" option-label="name" option-value="id" placeholder="Top level" show-clear :disabled="hasChildren" :invalid="!!form.errors.parentId" @change="form.clear('parentId')" />
           <small v-if="form.errors.parentId" class="field-error">{{ form.errors.parentId }}</small>
         </div>
+        <fieldset class="field picks">
+          <legend>Colour</legend>
+          <button type="button" class="pick" :class="{ on: !color }" aria-label="No colour" :aria-pressed="!color" @click="color = null"><i class="pi pi-ban" /></button>
+          <button v-for="hex in CATEGORY_COLORS" :key="hex" type="button" class="pick" :class="{ on: color === hex }" :aria-label="`Colour ${hex}`" :aria-pressed="color === hex" @click="color = hex">
+            <CategoryMark :color="hex" />
+          </button>
+        </fieldset>
+        <fieldset class="field picks">
+          <legend>Icon</legend>
+          <button type="button" class="pick" :class="{ on: !icon }" aria-label="No icon" :aria-pressed="!icon" @click="icon = null"><i class="pi pi-ban" /></button>
+          <button v-for="i in CATEGORY_ICONS" :key="i" type="button" class="pick" :class="{ on: icon === i }" :aria-label="i.slice(3)" :aria-pressed="icon === i" @click="icon = i">
+            <CategoryMark :color="color" :icon="i" />
+          </button>
+        </fieldset>
         <Button type="submit" label="Save" class="full-width" :loading="form.saving.value" :disabled="form.saving.value" />
       </form>
     </Dialog>
@@ -253,6 +296,32 @@ li:not(.child) .name {
 
 .actions {
   display: flex;
+}
+
+.picks {
+  display: flex;
+  flex-direction: row; /* .field stacks its children */
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.pick {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--tt-radius);
+}
+
+.pick.on {
+  border: 2px solid var(--p-primary-color);
 }
 
 .mb {
