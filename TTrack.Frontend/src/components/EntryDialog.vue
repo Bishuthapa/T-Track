@@ -64,7 +64,7 @@ function blank(): Form {
 }
 
 const hasCategory = computed(() => form.value.type === 'Expense' || form.value.type === 'Income')
-const categories = computed(() => money.categoryOptions(form.value.type === 'Income' ? 'Income' : 'Expense'))
+const categories = computed(() => money.categoryOptions(form.value.type === 'Income' ? 'Income' : 'Expense', money.editing?.categoryId))
 const from = computed(() => money.accounts.find((a) => a.id === form.value.accountId))
 const to = computed(() => money.accounts.find((a) => a.id === form.value.toAccountId))
 const crossCurrency = computed(() => form.value.type === 'Transfer' && !!from.value && !!to.value && from.value.currency !== to.value.currency)
@@ -76,7 +76,7 @@ watch(
     if (!open) return
     clear()
     requestId.reset()
-    if (!money.loaded) void money.load() // an earlier attempt failed: the lists below need it
+    void money.load() // the lists below may have changed elsewhere, or an earlier attempt failed
     const e = money.editing
     form.value = e
       ? {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -75,9 +75,19 @@ function onKey(event: KeyboardEvent) {
 }
 onMounted(() => {
   window.addEventListener('keydown', onKey)
-  void money.load() // on failure the dashboard and the entry form show money.loadError with a Retry
+  document.addEventListener('visibilitychange', onVisible)
 })
-onUnmounted(() => window.removeEventListener('keydown', onKey))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  document.removeEventListener('visibilitychange', onVisible)
+})
+
+// Accounts and categories are shared: fetch them again on each page and on coming back to the app.
+// On failure the dashboard and the entry form show money.loadError with a Retry.
+watch(() => route.name, () => void money.load(), { immediate: true })
+function onVisible() {
+  if (document.visibilityState === 'visible') void money.load()
+}
 </script>
 
 <template>

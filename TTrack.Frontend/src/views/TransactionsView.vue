@@ -41,7 +41,7 @@ const TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Transfer', value: 'Transfer' },
   { label: 'Correction', value: 'Adjustment' },
 ]
-const categories = computed(() => [...money.categoryOptions('Expense'), ...money.categoryOptions('Income')])
+const categories = computed(() => [...money.categoryOptions('Expense', 'all'), ...money.categoryOptions('Income', 'all')])
 const rows = computed(() => (page.value?.items ?? []).map((entry) => ({ entry })))
 const filtered = computed(() => filter.accountId || filter.type || filter.categoryId || filter.tag || filter.q || filter.period !== 'all')
 

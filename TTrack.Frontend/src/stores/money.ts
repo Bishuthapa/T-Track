@@ -45,11 +45,11 @@ export const useMoneyStore = defineStore('money', () => {
   async function load() {
     const mine = ++latest
     try {
-      // Categories change only on their own settings tab, which calls reloadCategories().
-      const [a, c] = await Promise.all([accountsApi.list(), loaded.value ? null : categoriesApi.list()])
+      // Categories every time too: someone else, or another device, may have added or merged one.
+      const [a, c] = await Promise.all([accountsApi.list(), categoriesApi.list()])
       if (mine !== latest) return
       accounts.value = a
-      if (c) categories.value = c
+      categories.value = c
       loaded.value = true
       loadError.value = ''
     } catch (e) {
@@ -121,12 +121,15 @@ export const useMoneyStore = defineStore('money', () => {
     await changed()
   }
 
-  /** Categories of one kind with their parent's name, for pick lists. */
-  function categoryOptions(kind: CategoryKind) {
+  /**
+   * Categories of one kind with their parent's name, for pick lists. Archived ones are left out, except `keep`: the one
+   * an entry already has, or 'all' for filtering past entries.
+   */
+  function categoryOptions(kind: CategoryKind, keep: number | 'all' | null = null) {
     const names = new Map(categories.value.map((c) => [c.id, c.name]))
     return categories.value
-      .filter((c) => c.kind === kind && !c.isArchived)
-      .map((c) => ({ id: c.id, name: c.name, parent: c.parentId ? (names.get(c.parentId) ?? '') : '' }))
+      .filter((c) => c.kind === kind && (!c.isArchived || keep === 'all' || keep === c.id))
+      .map((c) => ({ id: c.id, name: c.isArchived ? `${c.name} (archived)` : c.name, parent: c.parentId ? (names.get(c.parentId) ?? '') : '' }))
   }
 
   /** The account to start a new entry with: the one last used on this device, else the first. */
