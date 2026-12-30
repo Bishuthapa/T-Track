@@ -56,7 +56,7 @@ const name = ref('')
 const parentId = ref<number | null>(null)
 
 /** Only a top-level category can be a parent, and one with subcategories stays at the top (two levels). */
-const parents = computed(() => money.categories.filter((c) => c.kind === kind.value && !c.parentId && !c.isArchived && c.id !== editing.value?.id))
+const parents = computed(() => money.categories.filter((c) => c.kind === kind.value && !c.parentId && (!c.isArchived || c.id === editing.value?.parentId) && c.id !== editing.value?.id))
 const hasChildren = computed(() => !!editing.value && money.categories.some((c) => c.parentId === editing.value!.id))
 
 function open(category: Category | null, parent: number | null = null) {
@@ -186,7 +186,7 @@ async function merge() {
 
     <Dialog :visible="!!merging" modal :header="`Merge ${merging?.name ?? ''}`" :closable="!mergeForm.saving.value" :style="{ width: '24rem' }" @update:visible="merging = null">
       <form novalidate @submit.prevent="merge">
-        <p class="muted">Every entry under {{ merging?.name }} moves to the category you pick, other members' entries too. {{ merging?.name }} is then archived. This can't be undone.</p>
+        <p class="muted">Every entry under {{ merging?.name }} and its archived subcategories moves to the category you pick, other members' entries too. {{ merging?.name }} is then archived. This can't be undone.</p>
         <Message v-if="mergeForm.message.value" severity="error" class="mb">{{ mergeForm.message.value }}</Message>
         <div class="field">
           <label for="category-target">Move to</label>

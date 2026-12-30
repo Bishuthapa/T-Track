@@ -99,4 +99,32 @@ public sealed class CategoryTests(ApiFixture fx) : IAsyncLifetime
         (await member.GetOkAsync<TransactionDto>($"/api/v1/transactions/{hidden.Id}")).CategoryId.Should().Be(restaurants);
         (await ListAsync(member)).Single(c => c.Id == snacks).IsArchived.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Merging_takes_the_entries_of_archived_subcategories_too()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var pets = await AddAsync(me, "Pets");
+        var vet = await AddAsync(me, "Vet", parent: pets.Id);
+        var tax = await me.CategoryAsync("Tax");
+        var cash = await me.AddAccountAsync("Cash");
+        var entry = await me.AddAsync(new(TransactionType.Expense, MoneyClient.Start, 5, cash.Id, CategoryId: vet.Id));
+        (await PostAsync(me, $"{vet.Id}/archive")).EnsureSuccessStatusCode();
+
+        (await PostAsync(me, $"{pets.Id}/merge-into/{tax}")).EnsureSuccessStatusCode();
+
+        (await me.GetOkAsync<TransactionDto>($"/api/v1/transactions/{entry.Id}")).CategoryId.Should().Be(tax);
+    }
+
+    [Fact]
+    public async Task Nothing_new_goes_under_an_archived_parent_and_different_emoji_are_different_names()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var food = await me.CategoryAsync("Food");
+        await AddAsync(me, "\U0001F354");
+        await AddAsync(me, "\U0001F355");
+
+        (await PostAsync(me, $"{food}/archive")).EnsureSuccessStatusCode();
+        await (await TryAddAsync(me, "Late", parent: food)).ShouldFailOnAsync("parentId");
+    }
 }

@@ -28,7 +28,8 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
     {
         await EnsureSeededAsync(ct);
         var name = request.Name.Trim();
-        if (request.ParentId is { } parentId) await RequireParentAsync(parentId, request.Kind, ct);
+        if (request.ParentId is { } parentId && (await RequireParentAsync(parentId, request.Kind, ct)) is { IsArchived: true } hidden)
+            throw new AppValidationException("parentId", $"{hidden.Name} is archived.");
         await CheckNameAsync(name, request.Kind, request.ParentId, null, ct);
         var last = await db.Categories.Where(c => c.Kind == request.Kind && c.ParentId == request.ParentId)
             .MaxAsync(c => (int?)c.SortOrder, ct);
@@ -96,8 +97,11 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
         // must not come back under a merged-away name. Household stated explicitly: no query filters here.
         var householdId = current.RequireHouseholdId();
         var now = clock.UtcNow;
+        // Its subcategories are all archived by now; their entries would otherwise stay listed under the old name.
+        var moving = await db.Categories.Where(c => c.ParentId == id && c.Id != targetId).Select(c => c.Id).ToListAsync(ct);
+        moving.Add(id);
         await db.Transactions.IgnoreQueryFilters()
-            .Where(t => t.HouseholdId == householdId && t.CategoryId == id)
+            .Where(t => t.HouseholdId == householdId && t.CategoryId != null && moving.Contains(t.CategoryId.Value))
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, targetId).SetProperty(t => t.UpdatedAt, now), ct);
         source.IsArchived = true;
         await db.SaveChangesAsync(ct);
