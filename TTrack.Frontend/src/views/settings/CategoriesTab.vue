@@ -300,6 +300,7 @@ li:not(.child) .name {
 
 .picks {
   display: flex;
+  flex-direction: row; /* .field stacks its children */
   flex-wrap: wrap;
   gap: 0.25rem;
   margin: 0 0 0.75rem;
