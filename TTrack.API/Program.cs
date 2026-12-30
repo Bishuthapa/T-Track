@@ -140,6 +140,7 @@ builder.Services.AddScoped<ILedgerQueries, LedgerQueries>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<ITransactionMapper, TransactionMapper>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IReportQueries, ReportQueries>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

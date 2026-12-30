@@ -40,6 +40,8 @@ export const reportsApi = {
 
 export const tagsApi = {
   list: () => api.get<string[]>('/tags').then((r) => r.data),
+  rename: (name: string, newName: string) => api.put('/tags', { name, newName }),
+  remove: (name: string) => api.delete('/tags', { params: { name } }),
 }
 
 export const entriesApi = {
