@@ -35,8 +35,16 @@ export const useMoney = defineStore('money', () => {
     }
   }
 
+  /** True while an entry is on its way: quick-add must stay open to show how it went. */
+  const saving = ref(false)
+
   async function add(entry: SaveEntry) {
-    await api.post('/transactions', entry)
+    saving.value = true
+    try {
+      await api.post('/transactions', entry)
+    } finally {
+      saving.value = false
+    }
     void load() // saved already; this only refreshes balances
   }
 
@@ -50,5 +58,5 @@ export const useMoney = defineStore('money', () => {
     error.value = ''
   }
 
-  return { accounts, categories, netWorth, loading, error, load, add, clear }
+  return { accounts, categories, netWorth, loading, saving, error, load, add, clear }
 })

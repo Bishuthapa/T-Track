@@ -34,8 +34,8 @@ onMounted(() => {
   if (!Capacitor.isNativePlatform()) return
   // Back closes quick-add first; from the home screen it leaves the app.
   void Phone.addListener('backButton', () => {
-    if (adding.value) adding.value = false
-    else void Phone.exitApp()
+    if (!adding.value) void Phone.exitApp()
+    else if (!money.saving) adding.value = false
   })
   void Phone.addListener('resume', () => {
     if (session.user) void money.load()
