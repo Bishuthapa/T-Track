@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-12-30 (17) — **Phone app started on `claude/mobile-quick-add` (Mobile, Auth).** First slice of Phase 7, built alongside Phase 2 at the owner's request: sign in with the home address, see net worth and every balance, and add today's expense or income with a number pad. Sign-in has its own endpoints for the app. Checked in a browser at phone size; then a debug APK passed its first test on an Android phone over Tailscale. The home install needs this version before the app can sign in to it. Still to do: biometric unlock, offline queue, this month, recent entries. 126 backend + 57 frontend + 10 mobile tests.
+
 **Last updated:** 2026-12-30 (16) — **Review of the fixes before promoting to develop: 5 findings, all fixed (Transactions, Categories, Reports).** Symbols such as ✅ and ❌ no longer collide as tags or category names (migration `NamesCompareByByte`); picking a payee no longer fills in an archived category; a slow refresh can't bring back an old category list.
 
 **Last updated:** 2026-12-30 (15) — **15 findings from a review of `feature/categories-editing`, all fixed there (Categories, Transactions, Reports, Accounts).** Most important: editing an entry keeps its archived category; a statement from the account's first day adds up; merging takes the entries of archived subcategories too; two emoji tags no longer fail to save (new migration `CategoriesTagsNameCollation`); categories changed on another device appear without a reload. Reports now shows balance corrections on their own.
@@ -50,6 +52,6 @@
 | Loans | 5 | ✅ draft | — | — | — | Planned |
 | Goals | 5 | ✅ draft | — | — | — | Planned |
 | Import & Export | 6 | ✅ draft | — | — | — | Planned |
-| Mobile | 7 | ✅ draft | — | — | — | Planned |
+| Mobile | 7 | ✅ | sign-in | sign-in, balances, quick-add | ✅ 4 + 10 | In progress |
 
 Legend: Planned → In progress → Built (not live) → Live.
