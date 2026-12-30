@@ -13,7 +13,7 @@ import AccountDialog from '@/components/AccountDialog.vue'
 import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { accountsApi } from '@/api/money'
-import type { AccountDetail, LedgerPage } from '@/api/types'
+import type { Account, AccountDetail, LedgerPage } from '@/api/types'
 import { useToday } from '@/composables/useToday'
 import { useMoneyStore } from '@/stores/money'
 import { accountType } from '@/utils/accountTypes'
@@ -45,10 +45,15 @@ const range = computed(() => {
 })
 const statement = ref<{ opening: number; closing: number } | null>(null)
 
-async function statementFor(accountId: number, span: { from: string; to: string }) {
+async function statementFor(account: Account, span: { from: string; to: string }) {
   const before = fromYmd(span.from)
   before.setDate(before.getDate() - 1)
-  const [opening, closing] = await Promise.all([accountsApi.balance(accountId, toYmd(before)), accountsApi.balance(accountId, span.to)])
+  // A range that reaches back to the account's start opens with its opening balance: no entry in the list carries it.
+  const starts = span.from <= account.openingDate && account.openingDate <= span.to
+  const [opening, closing] = await Promise.all([
+    starts ? account.openingBalance : accountsApi.balance(account.id, toYmd(before)),
+    accountsApi.balance(account.id, span.to),
+  ])
   return { opening, closing }
 }
 
@@ -59,10 +64,11 @@ async function load() {
   error.value = ''
   try {
     const span = range.value
+    const found = accountsApi.get(id.value)
     const [d, l, s] = await Promise.all([
-      accountsApi.get(id.value),
+      found,
       accountsApi.ledger(id.value, first.value / PAGE + 1, PAGE, span),
-      span ? statementFor(id.value, span) : null,
+      span ? found.then((d) => statementFor(d.account, span)) : null,
     ])
     if (mine !== latest) return
     const back = lastPageStart(l.items.length, l.total, PAGE)
