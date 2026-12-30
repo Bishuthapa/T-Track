@@ -58,6 +58,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
 
+    /// <summary>For names people type: the server's default collation calls any two emoji equal.</summary>
+    private const string NameCollation = "Latin1_General_100_CI_AS_KS_WS_SC";
+
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
         // CONVENTIONS Rule 1: money is decimal(19,4) everywhere.
@@ -149,7 +152,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<Category>(e =>
         {
             e.ToTable("Category", "money");
-            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.Name).HasMaxLength(60).UseCollation(NameCollation);
             e.Property(x => x.SystemKey).HasMaxLength(40);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
@@ -159,7 +162,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         {
             e.ToTable("TransactionTag", "money");
             e.HasKey(x => new { x.TransactionId, x.Name });
-            e.Property(x => x.Name).HasMaxLength(TransactionTag.MaxLength);
+            e.Property(x => x.Name).HasMaxLength(TransactionTag.MaxLength).UseCollation(NameCollation);
             // Deleting an entry is a soft delete, so its tags stay for when it is restored.
             e.HasOne<Transaction>().WithMany().HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.Name);

@@ -54,9 +54,10 @@ public sealed class TransactionService(
         {
             // Only entries whose text the caller may read: matching a hidden note would reveal it word by word (D9).
             var q = f.Q.Trim();
+            var tagText = q.StartsWith('#') && q.Length > 1 ? q[1..] : q; // shown as #tag, stored without
             query = FullyVisible(query).Where(t => t.Note!.Contains(q) || t.Payee!.Contains(q)
                 || db.Categories.Any(c => c.Id == t.CategoryId && c.Name.Contains(q))
-                || db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.Contains(q)));
+                || db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.Contains(tagText)));
         }
 
         var home = (await household.GetAsync(ct)).HomeCurrency;
@@ -287,8 +288,14 @@ public sealed class TransactionService(
     {
         var wanted = TransactionTag.Clean(r.Tags);
         var existing = await db.TransactionTags.Where(x => x.TransactionId == entry.Id).ToListAsync(ct);
-        db.TransactionTags.RemoveRange(existing.Where(x => !wanted.Contains(x.Name, StringComparer.OrdinalIgnoreCase)));
-        db.TransactionTags.AddRange(wanted.Where(n => !existing.Any(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase)))
+        // Exact spelling, so "work" can become "Work". Removals are saved first: to the database those are one key.
+        var gone = existing.Where(x => !wanted.Contains(x.Name, StringComparer.Ordinal)).ToList();
+        if (gone.Count > 0)
+        {
+            db.TransactionTags.RemoveRange(gone);
+            await db.SaveChangesAsync(ct);
+        }
+        db.TransactionTags.AddRange(wanted.Where(n => !existing.Any(x => x.Name == n))
             .Select(n => new TransactionTag { TransactionId = entry.Id, Name = n }));
     }
 
