@@ -264,7 +264,8 @@ namespace TTrack.API.Platform.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
+                        .HasColumnType("nvarchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
 
                     b.Property<int?>("ParentId")
                         .HasColumnType("int");
@@ -385,6 +386,23 @@ namespace TTrack.API.Platform.Data.Migrations
                         .HasFilter("[ToAccountId] IS NOT NULL");
 
                     b.ToTable("Transactions", "money");
+                });
+
+            modelBuilder.Entity("TTrack.API.Modules.Transactions.Entities.TransactionTag", b =>
+                {
+                    b.Property<int>("TransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
+
+                    b.HasKey("TransactionId", "Name");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("TransactionTag", "money");
                 });
 
             modelBuilder.Entity("TTrack.API.Platform.Auth.AppUser", b =>
@@ -805,6 +823,15 @@ namespace TTrack.API.Platform.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ToAccountId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("TTrack.API.Modules.Transactions.Entities.TransactionTag", b =>
+                {
+                    b.HasOne("TTrack.API.Modules.Transactions.Entities.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TTrack.API.Platform.Auth.RefreshToken", b =>
