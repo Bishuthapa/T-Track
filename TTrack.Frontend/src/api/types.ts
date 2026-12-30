@@ -135,6 +135,10 @@ export interface Category {
   kind: CategoryKind
   parentId: number | null
   isArchived: boolean
+  /** Used by the app itself (transfer fees): can be renamed, not archived or merged away. */
+  isProtected: boolean
+  /** Entries I can see. */
+  entryCount: number
 }
 
 export interface SaveEntry {
@@ -149,6 +153,7 @@ export interface SaveEntry {
   note?: string | null
   adjustmentDirection?: AdjustmentDirection | null
   feeAmount?: number | null
+  tags?: string[]
   clientRequestId?: string
 }
 
@@ -175,6 +180,7 @@ export interface Entry {
   addedBy: string
   isPartlyHidden: boolean
   canEdit: boolean
+  tags: string[]
 }
 
 export interface EntryList {
@@ -191,6 +197,7 @@ export interface LedgerPage {
 }
 
 export interface EntryFilter {
+  tag?: string | null
   from?: string
   to?: string
   accountId?: number | null
@@ -209,4 +216,37 @@ export interface PayeeSuggestion {
   name: string
   type: TransactionType
   categoryId: number | null
+}
+
+export interface CategoryTotal {
+  categoryId: number
+  total: number
+}
+
+export interface DayTotal {
+  date: string
+  income: number
+  expense: number
+}
+
+/** Home currency only; transfers and corrections are not in it. */
+export interface Report {
+  currency: string
+  income: number
+  expense: number
+  incomeByCategory: CategoryTotal[]
+  expenseByCategory: CategoryTotal[]
+  days: DayTotal[]
+  /** Spending from Shared accounts, by who added it. */
+  sharedByMember: NameTotal[]
+  topPayees: NameTotal[]
+  /** An entry with two tags counts under both. */
+  spendingByTag: NameTotal[]
+  /** Balance corrections, signed. */
+  adjustments: number
+}
+
+export interface NameTotal {
+  name: string
+  total: number
 }

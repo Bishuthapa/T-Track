@@ -9,7 +9,7 @@ import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
-import { entriesApi } from '@/api/money'
+import { entriesApi, tagsApi } from '@/api/money'
 import type { EntryList as EntryPage, TransactionType } from '@/api/types'
 import { useToday } from '@/composables/useToday'
 import { useMoneyStore } from '@/stores/money'
@@ -26,9 +26,11 @@ const filter = reactive({
   accountId: null as number | null,
   type: null as TransactionType | null,
   categoryId: null as number | null,
+  tag: null as string | null,
   q: '',
 })
 const first = ref(0)
+const tags = ref<string[]>([])
 const page = ref<EntryPage | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -39,9 +41,9 @@ const TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Transfer', value: 'Transfer' },
   { label: 'Correction', value: 'Adjustment' },
 ]
-const categories = computed(() => [...money.categoryOptions('Expense'), ...money.categoryOptions('Income')])
+const categories = computed(() => [...money.categoryOptions('Expense', 'all'), ...money.categoryOptions('Income', 'all')])
 const rows = computed(() => (page.value?.items ?? []).map((entry) => ({ entry })))
-const filtered = computed(() => filter.accountId || filter.type || filter.categoryId || filter.q || filter.period !== 'all')
+const filtered = computed(() => filter.accountId || filter.type || filter.categoryId || filter.tag || filter.q || filter.period !== 'all')
 
 function range() {
   if (filter.period !== 'custom') return periodRange(filter.period, new Date())
@@ -56,7 +58,7 @@ async function load() {
   error.value = ''
   try {
     const result = await entriesApi.list({
-      ...range(), accountId: filter.accountId, type: filter.type, categoryId: filter.categoryId, q: filter.q.trim(),
+      ...range(), accountId: filter.accountId, type: filter.type, categoryId: filter.categoryId, tag: filter.tag, q: filter.q.trim(),
       page: first.value / PAGE + 1, pageSize: PAGE,
     })
     if (mine !== latest) return
@@ -80,6 +82,11 @@ watch(filter, () => {
   }, 250)
 })
 watch([first, () => money.revision, useToday()], load, { immediate: true })
+watch(
+  () => money.revision,
+  () => void tagsApi.list().then((list) => (tags.value = list), () => (tags.value = [])),
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -95,7 +102,8 @@ watch([first, () => money.revision, useToday()], load, { immediate: true })
       <Select v-model="filter.accountId" :options="money.accounts" option-label="name" option-value="id" placeholder="Any account" show-clear aria-label="Account" />
       <Select v-model="filter.type" :options="TYPES" option-label="label" option-value="value" placeholder="Any kind" show-clear aria-label="Kind" />
       <Select v-model="filter.categoryId" :options="categories" option-label="name" option-value="id" placeholder="Any category" show-clear aria-label="Category" />
-      <InputText v-model="filter.q" type="search" placeholder="Search note, payee, category" aria-label="Search" />
+      <Select v-if="tags.length || filter.tag" v-model="filter.tag" :options="tags" placeholder="Any tag" show-clear aria-label="Tag" />
+      <InputText v-model="filter.q" type="search" placeholder="Search note, payee, category, tag" aria-label="Search" />
     </div>
 
     <Message v-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>

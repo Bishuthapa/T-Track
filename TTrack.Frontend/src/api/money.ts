@@ -1,6 +1,6 @@
 import { api } from './client'
 import type {
-  Account, AccountDetail, Category, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, ReportScope, SaveAccount, SaveEntry,
+  Account, AccountDetail, Category, CategoryKind, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, Report, ReportScope, SaveAccount, SaveEntry,
 } from './types'
 
 /** Drops empty filters so they don't travel as "accountId=". */
@@ -11,8 +11,9 @@ function clean(params: object): Record<string, unknown> {
 export const accountsApi = {
   list: (includeArchived = false) => api.get<Account[]>('/accounts', { params: { includeArchived } }).then((r) => r.data),
   get: (id: number) => api.get<AccountDetail>(`/accounts/${id}`).then((r) => r.data),
-  ledger: (id: number, page: number, pageSize: number) =>
-    api.get<LedgerPage>(`/accounts/${id}/ledger`, { params: { page, pageSize } }).then((r) => r.data),
+  ledger: (id: number, page: number, pageSize: number, range?: { from: string; to: string }) =>
+    api.get<LedgerPage>(`/accounts/${id}/ledger`, { params: { page, pageSize, ...range } }).then((r) => r.data),
+  balance: (id: number, asOf: string) => api.get<{ balance: number }>(`/accounts/${id}/balance`, { params: { asOf } }).then((r) => r.data.balance),
   netWorth: (scope: ReportScope) => api.get<NetWorth>('/accounts/net-worth', { params: { scope } }).then((r) => r.data),
   create: (body: SaveAccount) => api.post<Account>('/accounts', body).then((r) => r.data),
   update: (id: number, body: SaveAccount) => api.put<Account>(`/accounts/${id}`, body).then((r) => r.data),
@@ -23,6 +24,22 @@ export const accountsApi = {
 
 export const categoriesApi = {
   list: () => api.get<Category[]>('/categories').then((r) => r.data),
+  create: (body: { name: string; kind: CategoryKind; parentId: number | null }) => api.post<Category>('/categories', body).then((r) => r.data),
+  update: (id: number, body: { name: string; parentId: number | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  archive: (id: number) => api.post(`/categories/${id}/archive`),
+  unarchive: (id: number) => api.post(`/categories/${id}/unarchive`),
+  merge: (id: number, targetId: number) => api.post(`/categories/${id}/merge-into/${targetId}`),
+}
+
+export const reportsApi = {
+  get: (filter: { from: string; to: string; scope: ReportScope; netWorthOnly?: boolean }) =>
+    api.get<Report>('/reports', { params: filter }).then((r) => r.data),
+  netWorth: (dates: string[], scope: ReportScope) =>
+    api.get<{ date: string; total: number }[]>('/reports/net-worth', { params: { date: dates, scope }, paramsSerializer: { indexes: null } }).then((r) => r.data),
+}
+
+export const tagsApi = {
+  list: () => api.get<string[]>('/tags').then((r) => r.data),
 }
 
 export const entriesApi = {
