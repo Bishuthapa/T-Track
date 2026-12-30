@@ -58,8 +58,11 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
 
-    /// <summary>For names people type: the server's default collation calls any two emoji equal.</summary>
-    private const string NameCollation = "Latin1_General_100_CI_AS_KS_WS_SC";
+    /// <summary>
+    /// For names people type. Linguistic collations call many symbols equal (two emoji, ✅ and ❌), so these columns
+    /// compare byte for byte, and every query that should ignore case says so with ToUpper / UPPER.
+    /// </summary>
+    private const string NameCollation = "Latin1_General_100_BIN2";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

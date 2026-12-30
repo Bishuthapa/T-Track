@@ -1,6 +1,6 @@
 # Transactions
 
-**Status:** built 2026-12-29 (Phase 1), on `feature/integration`. The heart of T-Track. Code: `TTrack.API/Modules/Transactions/`; screens: `TransactionsView.vue`, `EntryDialog.vue`, `EntryList.vue`. Tests: `Integration/Money/TransactionTests.cs`, `LedgerTests.cs`, `PrivateMoneyTests.cs`.
+**Status:** built 2026-12-29 (Phase 1); tags added 2026-12-30 (Phase 2), on `feature/integration`. The heart of T-Track. Code: `TTrack.API/Modules/Transactions/`; screens: `TransactionsView.vue`, `EntryDialog.vue`, `EntryList.vue`. Tests: `Integration/Money/TransactionTests.cs`, `LedgerTests.cs`, `PrivateMoneyTests.cs`.
 
 ## Decisions (owner, 2026-12-29)
 

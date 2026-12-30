@@ -47,17 +47,18 @@ public sealed class TransactionService(
         }
         if (!string.IsNullOrWhiteSpace(f.Tag))
         {
-            var tag = f.Tag.Trim().TrimStart('#');
-            query = FullyVisible(query).Where(t => db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name == tag));
+            var tag = f.Tag.Trim().TrimStart('#').ToUpper();
+            query = FullyVisible(query).Where(t => db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.ToUpper() == tag));
         }
         if (!string.IsNullOrWhiteSpace(f.Q))
         {
             // Only entries whose text the caller may read: matching a hidden note would reveal it word by word (D9).
             var q = f.Q.Trim();
-            var tagText = q.StartsWith('#') && q.Length > 1 ? q[1..] : q; // shown as #tag, stored without
+            var upper = q.ToUpper(); // names compare byte for byte in the database, so case is folded here
+            var tagText = upper.StartsWith('#') && upper.Length > 1 ? upper[1..] : upper; // shown as #tag, stored without
             query = FullyVisible(query).Where(t => t.Note!.Contains(q) || t.Payee!.Contains(q)
-                || db.Categories.Any(c => c.Id == t.CategoryId && c.Name.Contains(q))
-                || db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.Contains(tagText)));
+                || db.Categories.Any(c => c.Id == t.CategoryId && c.Name.ToUpper().Contains(upper))
+                || db.TransactionTags.Any(x => x.TransactionId == t.Id && x.Name.ToUpper().Contains(tagText)));
         }
 
         var home = (await household.GetAsync(ct)).HomeCurrency;
@@ -97,11 +98,12 @@ public sealed class TransactionService(
         var query = db.TransactionTags.Where(x => mine.Any(t => t.Id == x.TransactionId));
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var text = q.Trim().TrimStart('#');
-            query = query.Where(x => x.Name.Contains(text));
+            var text = q.Trim().TrimStart('#').ToUpper();
+            query = query.Where(x => x.Name.ToUpper().Contains(text));
         }
-        return await query.GroupBy(x => x.Name).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
-            .Select(g => g.Key).Take(50).ToListAsync(ct);
+        // "Work" and "work" are one tag to people: offer one spelling of it.
+        return await query.GroupBy(x => x.Name.ToUpper()).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+            .Select(g => g.Min(x => x.Name)!).Take(50).ToListAsync(ct);
     }
 
     /// <summary>Entries whose every account the caller sees: the only ones whose free text they may read (D9).</summary>
@@ -288,7 +290,7 @@ public sealed class TransactionService(
     {
         var wanted = TransactionTag.Clean(r.Tags);
         var existing = await db.TransactionTags.Where(x => x.TransactionId == entry.Id).ToListAsync(ct);
-        // Exact spelling, so "work" can become "Work". Removals are saved first: to the database those are one key.
+        // Exact spelling, so "work" can become "Work". Removals are saved first, so the two never meet.
         var gone = existing.Where(x => !wanted.Contains(x.Name, StringComparer.Ordinal)).ToList();
         if (gone.Count > 0)
         {
