@@ -27,8 +27,8 @@ public sealed class UpdateCategoryRequestValidator : AbstractValidator<UpdateCat
 /// <summary>Both end up in a style or class on screen, so only these shapes get in.</summary>
 internal static class CategoryLook
 {
-    public const string Color = "^#[0-9a-fA-F]{6}$";
-    public const string Icon = "^pi-[a-z0-9-]{1,27}$";
+    public const string Color = @"^#[0-9a-fA-F]{6}\z"; // \z: $ would let a final line break through
+    public const string Icon = @"^pi-[a-z0-9-]{1,27}\z";
     public const string BadColor = "Pick a colour from the list.";
     public const string BadIcon = "Pick an icon from the list.";
 }
