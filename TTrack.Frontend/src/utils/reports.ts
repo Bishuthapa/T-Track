@@ -79,12 +79,12 @@ export function monthlyFlow(days: DayTotal[], months: Omit<MonthFlow, 'income' |
 }
 
 /** The month before a month-long preset, to compare with; undefined for the others. */
-export function previousRange(period: Period, today: Date): { from: string; to: string } | undefined {
-  if (period !== 'thisMonth' && period !== 'lastMonth' && period !== 'thisBsMonth') return undefined
-  const current = periodRange(period, today).from
+export function previousRange(period: Period, today: Date, startDay = 1): { from: string; to: string } | undefined {
+  if (period !== 'thisMonth' && period !== 'lastMonth' && period !== 'thisBsMonth' && period !== 'budgetMonth') return undefined
+  const current = periodRange(period, today, startDay).from
   if (!current) return undefined
   const dayBefore = fromYmd(current)
   dayBefore.setDate(dayBefore.getDate() - 1)
-  const range = periodRange(period === 'thisBsMonth' ? 'thisBsMonth' : 'thisMonth', dayBefore)
+  const range = periodRange(period === 'lastMonth' ? 'thisMonth' : period, dayBefore, startDay)
   return range.from && range.to ? { from: range.from, to: range.to } : undefined
 }
