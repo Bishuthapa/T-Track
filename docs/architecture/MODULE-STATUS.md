@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-12-30 (1) — **Phone app started on `claude/mobile-quick-add` (Mobile, Auth).** First slice of Phase 7, taken before Phase 2 at the owner's request: sign in with the home address, see net worth and every balance, and add today's expense or income with a number pad. Sign-in has its own endpoints for the app. Checked in a browser at phone size; a debug APK builds, but it hasn't been tried on a phone. Still to do: biometric unlock, offline queue, this month, recent entries. 108 backend + 9 mobile tests.
+
 **Last updated:** 2026-12-29 (11) — **The 3 security findings from the same review, fixed on `fix/platform-security-review` (Platform, Auth).** Signing out while the PC can't be reached now lasts: the app ends the session as soon as it is opened with a connection, instead of signing the person in again. Every deploy sets the service's own limited account, so a first install that stopped half way can't leave T-Track running with full rights on the PC. Closing `C:\TTrack` also removes rights someone was given on it earlier. 104 backend + 46 frontend tests.
 
 **Last updated:** 2026-12-29 (10) — **FULL review of PR #13 (feature/integration → develop): the 7 problems that had to be fixed before merging are fixed on `fix/platform-undo-hardening` (Platform).** All are in installing, updating and restoring on the home PC. An update that fails now goes back to the previous version even when Windows is slow to end the program, the extra backup can't be written, or Windows would restart the app in between; the service is switched off while a deploy works on it. After a deploy that was cut off, the next failure names the last version that worked and its data. A restored backup gives the tier's own service access, so production's data can be used in staging. The nightly backup also runs on battery. New steps for going back from an update that starts but doesn't work. Rehearsed again with stand-ins for the Windows service and folder rights: six deploys, four of them failing; the first real run on the home PC is still to do.
@@ -40,6 +42,6 @@
 | Loans | 5 | ✅ draft | — | — | — | Planned |
 | Goals | 5 | ✅ draft | — | — | — | Planned |
 | Import & Export | 6 | ✅ draft | — | — | — | Planned |
-| Mobile | 7 | ✅ draft | — | — | — | Planned |
+| Mobile | 7 | ✅ | sign-in | sign-in, balances, quick-add | ✅ 4 + 9 | In progress |
 
 Legend: Planned → In progress → Built (not live) → Live.
