@@ -24,9 +24,16 @@ watch(
 )
 
 /** The way out when the address of the home PC changed: Retry would never succeed. */
+const leaving = ref(false)
+
 async function signInAgain() {
-  await logout()
-  await session.start()
+  leaving.value = true
+  try {
+    await logout()
+    await session.start()
+  } finally {
+    leaving.value = false
+  }
 }
 
 onMounted(() => {
@@ -48,7 +55,7 @@ onMounted(() => {
   <div v-else-if="session.state === 'offline'" class="stack">
     <p>{{ session.error }}</p>
     <Button label="Retry" @click="session.start()" />
-    <Button label="Sign in again" text @click="signInAgain()" />
+    <Button label="Sign in again" text :loading="leaving" :disabled="leaving" @click="signInAgain()" />
   </div>
   <SignIn v-else-if="!session.user" />
   <QuickAdd v-else-if="adding" @close="adding = false" />
