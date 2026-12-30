@@ -12,7 +12,7 @@ export function fromYmd(ymd: string): Date {
   return new Date(y!, m! - 1, d!)
 }
 
-export type Period = 'thisMonth' | 'lastMonth' | 'thisBsMonth' | 'all' | 'custom'
+export type Period = 'thisMonth' | 'lastMonth' | 'thisBsMonth' | 'budgetMonth' | 'all' | 'custom'
 
 export const PERIODS: { label: string; value: Period }[] = [
   { label: 'This month', value: 'thisMonth' },
@@ -22,9 +22,16 @@ export const PERIODS: { label: string; value: Period }[] = [
   { label: 'Choose dates', value: 'custom' },
 ]
 
-/** First and last day of a preset; both undefined for "all" and "custom". */
-export function periodRange(period: Period, today: Date): { from?: string; to?: string } {
+/**
+ * First and last day of a preset; both undefined for "all" and "custom". `startDay` (1–28) is the household's salary
+ * day: a budget month runs from it to the day before it, a month later.
+ */
+export function periodRange(period: Period, today: Date, startDay = 1): { from?: string; to?: string } {
   const [y, m] = [today.getFullYear(), today.getMonth()]
+  if (period === 'budgetMonth') {
+    const month = today.getDate() < startDay ? m - 1 : m
+    return { from: toYmd(new Date(y, month, startDay)), to: toYmd(new Date(y, month + 1, startDay - 1)) }
+  }
   if (period === 'thisMonth') return { from: toYmd(new Date(y, m, 1)), to: toYmd(new Date(y, m + 1, 0)) }
   if (period === 'lastMonth') return { from: toYmd(new Date(y, m - 1, 1)), to: toYmd(new Date(y, m, 0)) }
   if (period === 'thisBsMonth') {

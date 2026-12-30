@@ -82,7 +82,8 @@ public sealed class AccountService(
             -homeBalances.Where(b => b < 0).Sum(),
             balances.Where(b => b.Currency != home).GroupBy(b => b.Currency)
                 .Select(g => new CurrencyTotalDto(g.Key, g.Sum(b => b.Balance)))
-                .Where(c => c.Total != 0).OrderBy(c => c.Currency).ToList());
+                .Where(c => c.Total != 0).OrderBy(c => c.Currency).ToList(),
+            asOf is null ? 0 : accounts.Where(a => a.Currency == home && a.OpeningDate > asOf).Sum(a => a.OpeningBalance));
     }
 
     public async Task<AccountDto> CreateAsync(SaveAccountRequest request, CancellationToken ct)

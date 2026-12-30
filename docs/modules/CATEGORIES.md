@@ -1,6 +1,6 @@
 # Categories & Tags
 
-**Status:** add, edit, move, archive, merge and tags are built (Phase 2, 2026-12-30). Renaming and deleting tags, colour and icon, and drag to reorder are still to do.
+**Status:** built (Phase 2, 2026-12-30): add, edit, move, archive, merge, colour and icon, order, and tags with rename and delete.
 
 Tags are stored per entry (`money.TransactionTag`), not in a household-wide tag table, so a tag used only on someone's Private money is never suggested to anyone else. At most 10 per entry, 30 characters each. `GET /tags?q=` lists those on entries the caller sees in full.
 
@@ -23,10 +23,12 @@ Built so far: merging is for the household owner, and moves every member's entri
 **Income:** Salary · Freelance/Business · Interest & Dividends · Remittance received · Gifts received · Refunds · Other income.
 
 ## API (`/api/v1/categories`, `/api/v1/tags`)
-CRUD + `POST /categories/{id}/archive`, `POST /categories/{id}/merge-into/{targetId}`; `GET /tags?q=`, `PUT /tags/{id}`, `DELETE /tags/{id}` (removes from transactions).
+CRUD + `POST /categories/{id}/archive`, `/move-up`, `/move-down`, `/merge-into/{targetId}`; `GET /tags?q=`, `PUT /tags` (`{name, newName}`), `DELETE /tags?name=`.
+
+Tags have no id of their own, so they are addressed by name, ignoring capitals. Renaming and deleting reach the entries the caller sees in full, deleted ones included; a tag on another member's private money stays as it is. Renaming to a name already in use merges the two. The Tags screen lists the 50 used most.
 
 ## Screens
-Categories page: two trees (Income / Expense), drag to reorder or re-parent, colour + icon picker, usage count, archive/merge actions.
+Settings → Categories: two trees (Income / Expense), up and down buttons for order (re-parenting is in the edit dialog; up/down instead of drag, so it works with a keyboard and a thumb), colour + icon picker, usage count, archive/merge actions. Settings → Tags: rename and delete.
 
 ## Tests
 Depth > 2 rejected; kind mismatch rejected; merge moves every transaction and budget line; archived category hidden from picker but kept in reports.

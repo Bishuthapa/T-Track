@@ -8,6 +8,8 @@ export const addMoney = (values: number[]) => values.reduce((sum, v) => sum + Ma
 export interface CategorySlice {
   id: number
   name: string
+  color?: string | null
+  icon?: string | null
   total: number
   /** Its subcategories' share of the total, largest first; empty when everything is on the parent itself. */
   children: { id: number; name: string; total: number }[]
@@ -26,6 +28,8 @@ export function rollUp(totals: CategoryTotal[], categories: Category[]): Categor
     .map(([id, rows]) => ({
       id,
       name: name(id),
+      color: byId.get(id)?.color,
+      icon: byId.get(id)?.icon,
       total: addMoney(rows.map((r) => r.total)),
       children: rows.some((r) => r.categoryId !== id)
         ? rows.map((r) => ({ id: r.categoryId, name: r.categoryId === id ? `${name(id)} (general)` : name(r.categoryId), total: r.total }))
@@ -79,12 +83,12 @@ export function monthlyFlow(days: DayTotal[], months: Omit<MonthFlow, 'income' |
 }
 
 /** The month before a month-long preset, to compare with; undefined for the others. */
-export function previousRange(period: Period, today: Date): { from: string; to: string } | undefined {
-  if (period !== 'thisMonth' && period !== 'lastMonth' && period !== 'thisBsMonth') return undefined
-  const current = periodRange(period, today).from
+export function previousRange(period: Period, today: Date, startDay = 1): { from: string; to: string } | undefined {
+  if (period !== 'thisMonth' && period !== 'lastMonth' && period !== 'thisBsMonth' && period !== 'budgetMonth') return undefined
+  const current = periodRange(period, today, startDay).from
   if (!current) return undefined
   const dayBefore = fromYmd(current)
   dayBefore.setDate(dayBefore.getDate() - 1)
-  const range = periodRange(period === 'thisBsMonth' ? 'thisBsMonth' : 'thisMonth', dayBefore)
+  const range = periodRange(period === 'lastMonth' ? 'thisMonth' : period, dayBefore, startDay)
   return range.from && range.to ? { from: range.from, to: range.to } : undefined
 }
