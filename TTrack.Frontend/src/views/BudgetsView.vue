@@ -54,6 +54,13 @@ async function load() {
 }
 watch([date, scope, () => money.revision], load, { immediate: true })
 
+/** This page needs both its own figures and the shared category list. */
+const problem = computed(() => error.value || (money.loaded ? '' : money.loadError))
+function retry() {
+  if (!money.loaded) void money.load()
+  void load()
+}
+
 /** To the month before (-1) or after (+1): the day just outside this one. */
 function step(direction: -1 | 1) {
   if (!budget.value) return
@@ -93,7 +100,7 @@ const planned = computed(() => !!budget.value && (budget.value.cap !== null || b
       </div>
     </div>
 
-    <Message v-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
+    <Message v-if="problem" severity="error">{{ problem }} <Button label="Retry" text size="small" @click="retry" /></Message>
     <Skeleton v-else-if="!budget || !money.loaded" height="12rem" />
     <div v-else :class="{ stale: loading }">
       <p class="muted">
