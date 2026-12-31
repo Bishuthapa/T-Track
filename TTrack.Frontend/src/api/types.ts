@@ -131,6 +131,38 @@ export interface NetWorth {
   openedSince: number
 }
 
+export type BudgetScope = 'Household' | 'Personal'
+
+export interface BudgetLine {
+  categoryId: number
+  limit: number
+  rollover: boolean
+  carried: number
+  spent: number
+  left: number
+}
+
+export interface Budget {
+  currency: string
+  from: string
+  to: string
+  exists: boolean
+  canEdit: boolean
+  canCopy: boolean
+  cap: number | null
+  limit: number
+  spent: number
+  left: number
+  totalSpent: number
+  lines: BudgetLine[]
+  unbudgeted: { categoryId: number; total: number }[]
+}
+
+export interface SaveBudget {
+  cap: number | null
+  lines: { categoryId: number; limit: number; rollover: boolean }[]
+}
+
 export interface Category {
   id: number
   name: string

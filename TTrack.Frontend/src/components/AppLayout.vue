@@ -26,10 +26,10 @@ const nav = [
   { label: 'Transactions', icon: 'pi pi-list', to: { name: 'transactions' } },
   { label: 'Accounts', icon: 'pi pi-wallet', to: { name: 'accounts' } },
   { label: 'Reports', icon: 'pi pi-chart-pie', to: { name: 'reports' } },
+  { label: 'Budgets', icon: 'pi pi-percentage', to: { name: 'budgets' } },
   { label: 'Settings', icon: 'pi pi-cog', to: { name: 'settings' } },
 ]
 const soon = [
-  { label: 'Budgets', icon: 'pi pi-percentage', phase: 3 },
   { label: 'Recurring', icon: 'pi pi-sync', phase: 4 },
   { label: 'Loans & Goals', icon: 'pi pi-flag', phase: 5 },
 ]

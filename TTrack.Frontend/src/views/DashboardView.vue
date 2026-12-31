@@ -4,13 +4,14 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import AccountDialog from '@/components/AccountDialog.vue'
+import BudgetBar from '@/components/BudgetBar.vue'
 import DualDate from '@/components/DualDate.vue'
 import EntryList from '@/components/EntryList.vue'
 import MoneyText from '@/components/MoneyText.vue'
-import { accountsApi, entriesApi, reportsApi } from '@/api/money'
+import { accountsApi, budgetsApi, entriesApi, reportsApi } from '@/api/money'
 import DailySpend from '@/components/DailySpend.vue'
 import SpendDoughnut from '@/components/SpendDoughnut.vue'
-import type { EntryList as EntryPage, NetWorth, Report } from '@/api/types'
+import type { Budget, EntryList as EntryPage, NetWorth, Report } from '@/api/types'
 import { useToday } from '@/composables/useToday'
 import { useAuthStore } from '@/stores/auth'
 import { useMoneyStore } from '@/stores/money'
@@ -39,6 +40,9 @@ const month = ref<EntryPage | null>(null)
 const recent = ref<EntryPage | null>(null)
 const spending = ref<Report | null>(null)
 const lastMonth = ref<Report | null>(null)
+const budget = ref<Budget | null>(null)
+const overLines = computed(() => budget.value?.lines.filter((l) => l.left < 0).length ?? 0)
+const hasBudget = computed(() => !!budget.value && (budget.value.cap !== null || budget.value.lines.length > 0))
 const slices = computed(() => rollUp(spending.value?.expenseByCategory ?? [], money.categories))
 
 /** This month up to today (the days ahead aren't zero spending, they haven't happened) and all of last month. */
@@ -63,7 +67,7 @@ async function load() {
     const range = periodRange('thisMonth', today.value)
     const scope = prefs.settings.defaultReportScope
     const before = previousRange('thisMonth', today.value)!
-    const [w, wb, m, r, s, p] = await Promise.all([
+    const [w, wb, m, r, s, p, b] = await Promise.all([
       accountsApi.netWorth(scope),
       accountsApi.netWorth(scope, before.to),
       // Only its totals are shown, for the same accounts as the net worth beside them.
@@ -71,6 +75,8 @@ async function load() {
       entriesApi.list({ pageSize: 10 }),
       reportsApi.get({ from: range.from!, to: range.to!, scope, netWorthOnly: true }),
       reportsApi.get({ ...before, scope, netWorthOnly: true }),
+      // An extra card: if only this fails, the rest of the page still shows.
+      budgetsApi.get(toYmd(today.value), scope === 'Me' ? 'Personal' : 'Household').catch(() => null),
     ])
     if (mine !== latest) return
     worth.value = w
@@ -79,6 +85,7 @@ async function load() {
     recent.value = r
     spending.value = s
     lastMonth.value = p
+    budget.value = b
   } catch (e) {
     if (mine === latest) error.value = parseError(e).message
   }
@@ -133,6 +140,12 @@ function retry() {
           <MoneyText class="big" :amount="saved" :currency="month.currency" tone="balance" />
         </RouterLink>
       </div>
+
+      <RouterLink v-if="budget && hasBudget" :to="{ name: 'budgets' }" class="card budget">
+        <span class="muted">Left to spend in this budget month</span>
+        <BudgetBar :spent="budget.spent" :limit="budget.limit" :left="budget.left" :currency="budget.currency" />
+        <span v-if="overLines" class="muted">{{ overLines }} {{ overLines === 1 ? 'category is' : 'categories are' }} over its limit.</span>
+      </RouterLink>
 
       <div class="charts">
         <div v-if="spending && slices.length" class="card">
@@ -203,6 +216,10 @@ function retry() {
 .muted {
   color: var(--p-text-muted-color);
   font-size: 0.875rem;
+}
+
+.budget {
+  margin-top: 1rem;
 }
 
 .charts {

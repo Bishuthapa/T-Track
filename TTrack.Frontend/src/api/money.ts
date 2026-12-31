@@ -1,6 +1,6 @@
 import { api } from './client'
 import type {
-  Account, AccountDetail, Category, CategoryKind, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, Report, ReportScope, SaveAccount, SaveEntry,
+  Account, AccountDetail, Budget, BudgetScope, Category, CategoryKind, Entry, EntryFilter, EntryList, LedgerPage, NetWorth, PayeeSuggestion, Report, ReportScope, SaveAccount, SaveBudget, SaveEntry,
 } from './types'
 
 /** Drops empty filters so they don't travel as "accountId=". */
@@ -37,6 +37,13 @@ export const reportsApi = {
     api.get<Report>('/reports', { params: filter }).then((r) => r.data),
   netWorth: (dates: string[], scope: ReportScope) =>
     api.get<{ date: string; total: number }[]>('/reports/net-worth', { params: { date: dates, scope }, paramsSerializer: { indexes: null } }).then((r) => r.data),
+}
+
+export const budgetsApi = {
+  /** `date` is any day of the budget month wanted. */
+  get: (date: string, scope: BudgetScope) => api.get<Budget>(`/budgets/${date}`, { params: { scope } }).then((r) => r.data),
+  save: (date: string, scope: BudgetScope, body: SaveBudget) => api.put<Budget>(`/budgets/${date}`, body, { params: { scope } }).then((r) => r.data),
+  copy: (date: string, scope: BudgetScope) => api.post<Budget>(`/budgets/${date}/copy-from-previous`, null, { params: { scope } }).then((r) => r.data),
 }
 
 export const tagsApi = {
