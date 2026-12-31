@@ -110,6 +110,7 @@ public sealed class BudgetService(AppDbContext db, ICurrentMember current, IHous
             };
             db.Budgets.Add(budget);
         }
+        else db.Entry(budget).Property(b => b.UpdatedAt).IsModified = true; // changed lines alone don't mark it
         budget.Cap = cap;
 
         // Changed in place: removing and re-adding the same key in one save confuses the change tracker.

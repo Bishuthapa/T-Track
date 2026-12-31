@@ -143,6 +143,7 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
             into.Limit += old.Sum(l => l.Limit);
             old.ForEach(l => budget.Lines.Remove(l));
             BudgetLine.FoldIntoParents(budget.Lines, parentOf);
+            db.Entry(budget).Property(b => b.UpdatedAt).IsModified = true;
         }
         source.IsArchived = true;
         await db.SaveChangesAsync(ct);

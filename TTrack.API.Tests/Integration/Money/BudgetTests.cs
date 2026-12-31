@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using TTrack.API.Modules.Budgets.Dtos;
 using TTrack.API.Modules.Categories.Dtos;
 using TTrack.API.Modules.Reports.Dtos;
@@ -217,6 +219,22 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
 
         copy.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await GetAsync(me, Feb)).Exists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Changing_only_a_line_counts_as_changing_the_budget()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var fuel = await me.CategoryAsync("Fuel");
+        await SaveAsync(me, Jan, Plan(new SaveBudgetLine(fuel, 100)));
+
+        fx.Clock.Advance(TimeSpan.FromMinutes(10));
+        var before = fx.Clock.UtcNow.AddMinutes(-1);
+        await SaveAsync(me, Jan, Plan(new SaveBudgetLine(fuel, 120)));
+
+        using var scope = fx.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.Budgets.IgnoreQueryFilters().SingleAsync()).UpdatedAt.Should().BeAfter(before);
     }
 
     [Fact]
