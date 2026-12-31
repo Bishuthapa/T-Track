@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TTrack.API.Modules.Budgets.Entities;
 using TTrack.API.Modules.Categories.Dtos;
 using TTrack.API.Modules.Categories.Entities;
 using TTrack.API.Platform.Data;
@@ -127,6 +128,19 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
         await db.Transactions.IgnoreQueryFilters()
             .Where(t => t.HouseholdId == householdId && t.CategoryId != null && moving.Contains(t.CategoryId.Value))
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, targetId).SetProperty(t => t.UpdatedAt, now), ct);
+        // Budget lines follow their entries. Every budget, private ones too; where both had a line, the limits add up.
+        var budgets = await db.Budgets.IgnoreQueryFilters().Include(b => b.Lines)
+            .Where(b => b.HouseholdId == householdId && !b.IsDeleted && b.Lines.Any(l => moving.Contains(l.CategoryId)))
+            .ToListAsync(ct);
+        foreach (var budget in budgets)
+        {
+            var old = budget.Lines.Where(l => moving.Contains(l.CategoryId)).ToList();
+            var into = budget.Lines.FirstOrDefault(l => l.CategoryId == targetId);
+            if (into is null)
+                budget.Lines.Add(into = new BudgetLine { CategoryId = targetId, Rollover = old.Any(l => l.Rollover) });
+            into.Limit += old.Sum(l => l.Limit);
+            old.ForEach(l => budget.Lines.Remove(l));
+        }
         source.IsArchived = true;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

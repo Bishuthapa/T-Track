@@ -147,6 +147,21 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Merging_categories_moves_their_limits_along_private_budgets_too()
+    {
+        var (owner, member) = await Family.CreateAsync(fx.Factory);
+        var fuel = await owner.CategoryAsync("Fuel");
+        var rent = await owner.CategoryAsync("Rent");
+        await SaveAsync(owner, Jan, Plan(new SaveBudgetLine(fuel, 100), new SaveBudgetLine(rent, 500)));
+        await SaveAsync(member, Jan, Plan(new SaveBudgetLine(fuel, 70)), BudgetScope.Personal);
+
+        (await owner.Client.PostAsync($"/api/v1/categories/{fuel}/merge-into/{rent}", null)).EnsureSuccessStatusCode();
+
+        (await GetAsync(owner, Jan)).Lines.Single().Should().Match<BudgetLineDto>(l => l.CategoryId == rent && l.Limit == 600);
+        (await GetAsync(member, Jan, BudgetScope.Personal)).Lines.Single().Should().Match<BudgetLineDto>(l => l.CategoryId == rent && l.Limit == 70);
+    }
+
+    [Fact]
     public async Task A_salary_day_household_budgets_from_that_day()
     {
         var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
