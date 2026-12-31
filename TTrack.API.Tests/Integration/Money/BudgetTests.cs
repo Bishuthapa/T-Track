@@ -89,6 +89,7 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
             [new(food, 0)],
             [new(food, 1), new(food, 2)],
             [new(999_999, 1)],
+            [null!],
         })
             await (await TrySaveAsync(me, Jan, new SaveBudgetRequest(null, lines))).ShouldFailOnAsync("lines");
     }
