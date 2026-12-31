@@ -28,10 +28,13 @@ const cap = ref<number | null>(null)
 const lines = ref<Line[]>([])
 let nextKey = 0
 const blank = (): Line => ({ key: ++nextKey, categoryId: null, limit: null, rollover: false })
+/** Which budget the fields were filled from. The page behind may reload, e.g. when a new month starts. */
+let target: { from: string; scope: BudgetScope }
 
 watch(open, (now) => {
   if (!now) return
   form.clear()
+  target = { from: props.budget!.from, scope: props.scope }
   cap.value = props.budget?.cap ?? null
   lines.value = (props.budget?.lines ?? []).map((l) => ({ key: ++nextKey, categoryId: l.categoryId, limit: l.limit, rollover: l.rollover }))
   if (!lines.value.length) lines.value.push(blank())
@@ -56,7 +59,7 @@ async function save() {
     return
   }
   const body = { cap: cap.value, lines: filled.map((l) => ({ categoryId: l.categoryId!, limit: l.limit!, rollover: l.rollover })) }
-  if (!(await form.submit(() => budgetsApi.save(props.budget!.from, props.scope, body)))) return
+  if (!(await form.submit(() => budgetsApi.save(target.from, target.scope, body)))) return
   open.value = false
   emit('saved')
 }

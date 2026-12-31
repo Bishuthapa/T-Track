@@ -103,8 +103,8 @@ const planned = computed(() => !!budget.value && (budget.value.cap !== null || b
       <div v-if="!planned" class="card start">
         <p>No budget for this month yet.</p>
         <template v-if="budget.canEdit">
-          <Button label="Set a budget" icon="pi pi-plus" @click="editing = true" />
-          <Button v-if="budget.canCopy" label="Copy last month" icon="pi pi-copy" severity="secondary" :loading="copying" :disabled="copying" @click="copy" />
+          <Button label="Set a budget" icon="pi pi-plus" :disabled="loading" @click="editing = true" />
+          <Button v-if="budget.canCopy" label="Copy last month" icon="pi pi-copy" severity="secondary" :loading="copying" :disabled="copying || loading" @click="copy" />
         </template>
         <p v-else class="muted">The household owner sets this one.</p>
       </div>
@@ -113,7 +113,7 @@ const planned = computed(() => !!budget.value && (budget.value.cap !== null || b
         <div class="card">
           <div class="head">
             <h2>{{ budget.cap === null ? 'All limits together' : 'Whole month' }}</h2>
-            <Button v-if="budget.canEdit" label="Edit" icon="pi pi-pencil" text size="small" @click="editing = true" />
+            <Button v-if="budget.canEdit" label="Edit" icon="pi pi-pencil" text size="small" :disabled="loading" @click="editing = true" />
           </div>
           <BudgetBar :spent="budget.spent" :limit="budget.limit" :left="budget.left" :currency="budget.currency" />
         </div>
