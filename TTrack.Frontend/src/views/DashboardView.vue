@@ -75,7 +75,8 @@ async function load() {
       entriesApi.list({ pageSize: 10 }),
       reportsApi.get({ from: range.from!, to: range.to!, scope, netWorthOnly: true }),
       reportsApi.get({ ...before, scope, netWorthOnly: true }),
-      budgetsApi.get(toYmd(today.value), scope === 'Me' ? 'Personal' : 'Household'),
+      // An extra card: if only this fails, the rest of the page still shows.
+      budgetsApi.get(toYmd(today.value), scope === 'Me' ? 'Personal' : 'Household').catch(() => null),
     ])
     if (mine !== latest) return
     worth.value = w
