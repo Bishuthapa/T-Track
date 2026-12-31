@@ -1,6 +1,6 @@
 # Budgets
 
-**Status:** built (Phase 3, 2026-12-31): household and personal budgets, category limits, overall cap, carry-over, copy from last month, the Budgets page and the dashboard card. Not reviewed yet. D2–D5 were built as drafted; the owner has not confirmed them separately.
+**Status:** built (Phase 3, 2026-12-31): household and personal budgets, category limits, overall cap, carry-over, copy from last month, the Budgets page and the dashboard card. Reviewed 2026-12-31; all 12 findings fixed. D2–D5 were built as drafted; the owner has not confirmed them separately.
 
 ## Decisions
 

@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2026-12-31 (2) — **Review of budgets before merging: 12 findings, all fixed (Budgets, Dashboard, UI).** Most important: editing or copying during a reload can no longer change the wrong budget, and a budget stays in its month after the budget month setting changes. 148 backend + 64 frontend tests.
+
 **Last updated:** 2026-12-31 (1) — **Phase 3, budgets, on `feature/budgets` (Budgets, Dashboard, Categories).** Monthly limits per category for the household or for yourself, an optional cap on the month, carry-over, copy from last month, and what is left on the dashboard (migration `BudgetsAdd`). 143 backend + 64 frontend tests. Not reviewed yet.
 
 **Last updated:** 2026-12-30 (19) — **Review before promoting to develop: 13 findings, all fixed (Mobile, Dashboard, Categories, Transactions).** Most important, all in the phone app: a slow refresh can no longer show old or signed-out balances; signing out stays signed out; Back no longer closes an entry that is still saving. On the web, adding an account is no longer counted as a gain since last month. 132 backend + 62 frontend + 15 mobile tests.
