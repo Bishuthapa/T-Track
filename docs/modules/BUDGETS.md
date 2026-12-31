@@ -12,7 +12,6 @@
 | D3 | Optional overall cap. |
 | D4 | Rollover opt-in per line: unspent (or overspent) carries into next month's limit. |
 | D5 | "Copy from last month" creates next month's budget; no auto-create. |
-
 | D6 | (2026-12-31) Only expenses in the home currency count, fees included; transfers and balance corrections don't. |
 | D7 | (2026-12-31) Carry-over is opted into on the month that receives it, and follows earlier months for as long as their lines carry too, at most 24. |
 | D8 | (2026-12-31) Merging categories moves their limits to the one kept, adding them where both had one. An expense is never counted on two lines: its own category's line wins over the parent's. |
