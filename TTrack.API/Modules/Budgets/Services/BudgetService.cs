@@ -98,10 +98,14 @@ public sealed class BudgetService(AppDbContext db, ICurrentMember current, IHous
     {
         if (budget is null)
         {
-            budget = new Budget { Visibility = scope == BudgetScope.Personal ? Visibility.Private : Visibility.Shared };
+            // Never rewritten later: after a change of the budget month setting it would move the budget for good (D9).
+            budget = new Budget
+            {
+                Visibility = scope == BudgetScope.Personal ? Visibility.Private : Visibility.Shared,
+                PeriodStart = period.From,
+            };
             db.Budgets.Add(budget);
         }
-        budget.PeriodStart = period.From;
         budget.Cap = cap;
 
         // Changed in place: removing and re-adding the same key in one save confuses the change tracker.

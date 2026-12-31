@@ -162,11 +162,31 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Saving_after_the_budget_month_setting_changed_leaves_the_budget_in_its_month()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        await SaveAsync(me, Jan.AddMonths(-1), new SaveBudgetRequest(100, []));
+        await SaveAsync(me, Jan, new SaveBudgetRequest(200, []));
+
+        await SetMonthAsync(me, BudgetMonthMode.FromDay, 25);
+        await SaveAsync(me, Jan, new SaveBudgetRequest(250, []));
+        await SetMonthAsync(me, BudgetMonthMode.AdMonth, null);
+
+        (await GetAsync(me, Jan)).Cap.Should().Be(250);
+        (await GetAsync(me, Jan.AddMonths(-1))).Cap.Should().Be(100);
+    }
+
+    private static async Task SetMonthAsync(Session s, BudgetMonthMode mode, int? startDay)
+    {
+        var settings = new HouseholdSettingsDto("NPR", "Asia/Kathmandu", mode, startDay, true);
+        (await s.Client.PutAsJsonAsync("/api/v1/household/settings", settings, Family.Json)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task A_salary_day_household_budgets_from_that_day()
     {
         var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
-        var settings = new HouseholdSettingsDto("NPR", "Asia/Kathmandu", BudgetMonthMode.FromDay, 25, true);
-        (await me.Client.PutAsJsonAsync("/api/v1/household/settings", settings, Family.Json)).EnsureSuccessStatusCode();
+        await SetMonthAsync(me, BudgetMonthMode.FromDay, 25);
 
         var budget = await GetAsync(me, Feb.AddDays(9));
 
