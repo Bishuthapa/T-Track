@@ -22,6 +22,7 @@
 |---|---|---|---|
 | POST | `/api/v1/auth/register` | anyone | creates household when none exists; otherwise requires `inviteCode` |
 | POST | `/api/v1/auth/login` / `/refresh` / `/logout` | — | |
+| POST | `/api/v1/auth/mobile/login` / `/refresh` / `/logout` | — | phone app: refresh token in the body, never the cookie (MOBILE-APP D6) |
 | POST | `/api/v1/auth/change-password` | me | revokes my other sessions |
 | GET | `/api/v1/household` | member | name + members |
 | PUT | `/api/v1/household` | owner | name |

@@ -127,6 +127,8 @@ export interface NetWorth {
   owned: number
   owed: number
   otherCurrencies: { currency: string; total: number }[]
+  /** Opening balances of accounts opened after the asked date: not a gain, so left out of a change. */
+  openedSince: number
 }
 
 export interface Category {
@@ -139,6 +141,10 @@ export interface Category {
   isProtected: boolean
   /** Entries I can see. */
   entryCount: number
+  /** "#rrggbb" */
+  color?: string | null
+  /** A PrimeIcons class, e.g. "pi-car". */
+  icon?: string | null
 }
 
 export interface SaveEntry {

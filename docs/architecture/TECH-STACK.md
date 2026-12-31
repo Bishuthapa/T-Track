@@ -74,6 +74,7 @@
 | vitest + jsdom | 5.x / 30.x | |
 | @playwright/test | 1.64.1 | e2e |
 | @capacitor/* | 8.x | Mobile only (Phase 7) |
+| @aparajita/capacitor-secure-storage | ^8.0.1 | Mobile only: refresh token in the Android secure store |
 
 ## 5. Not used (on purpose)
 

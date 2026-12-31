@@ -28,3 +28,14 @@ public sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, MeDto 
 
 /// <summary>Internal: what AuthService hands the controller, which turns the refresh token into a cookie.</summary>
 public sealed record AuthResult(AuthResponse Response, string RefreshToken, DateTime RefreshExpiresAt);
+
+/// <summary>Phone app only: the refresh token it holds in the secure store.</summary>
+public sealed record MobileTokenRequest(string? RefreshToken);
+
+/// <summary>Phone app only: <see cref="AuthResponse"/> plus the refresh token, which the web never sees.</summary>
+public sealed record MobileAuthResponse(
+    string AccessToken,
+    DateTime ExpiresAt,
+    MeDto User,
+    string RefreshToken,
+    DateTime RefreshExpiresAt);

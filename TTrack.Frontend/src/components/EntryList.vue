@@ -29,6 +29,12 @@ const days = computed(() => {
 
 const ICONS = { Income: 'pi pi-arrow-down-left', Expense: 'pi pi-arrow-up-right', Transfer: 'pi pi-arrow-right-arrow-left', Adjustment: 'pi pi-wrench' }
 
+/** The category's own icon and colour where it has them, else the arrow for the kind of entry. */
+function look(e: Entry) {
+  const category = money.categories.find((c) => c.id === e.categoryId)
+  return { icon: category?.icon ? `pi ${category.icon}` : ICONS[e.type], color: category?.color ?? undefined }
+}
+
 function title(e: Entry): string {
   if (e.type === 'Transfer') return `${e.accountName ?? 'Private account'} → ${e.toAccountName ?? 'Private account'}`
   if (e.type === 'Adjustment') return 'Balance correction'
@@ -55,7 +61,7 @@ function effect(row: EntryRow): { amount: number; tone?: 'in' | 'out' } {
       <h3><DualDate :date="day.date" inline /></h3>
       <ul>
         <li v-for="row in day.rows" :key="row.entry.id">
-          <span class="icon" :class="row.entry.type.toLowerCase()"><i :class="ICONS[row.entry.type]" /></span>
+          <span class="icon" :class="row.entry.type.toLowerCase()"><i :class="look(row.entry).icon" :style="{ color: look(row.entry).color }" /></span>
           <div class="what">
             <div class="title">{{ title(row.entry) }}</div>
             <div class="details">{{ details(row.entry) }}</div>

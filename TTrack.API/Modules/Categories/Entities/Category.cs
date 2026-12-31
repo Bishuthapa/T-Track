@@ -18,6 +18,12 @@ public class Category : HouseholdEntity
     public CategoryKind Kind { get; set; }
     public int? ParentId { get; set; }
     public int SortOrder { get; set; }
+
+    /// <summary>"#rrggbb", or none.</summary>
+    public string? Color { get; set; }
+
+    /// <summary>A PrimeIcons class such as "pi-car", or none.</summary>
+    public string? Icon { get; set; }
     public bool IsArchived { get; set; }
     public bool IsSystem { get; set; }
 
