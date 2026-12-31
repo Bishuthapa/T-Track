@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
 import Message from 'primevue/message'
@@ -8,6 +8,7 @@ import SelectButton from 'primevue/selectbutton'
 import Skeleton from 'primevue/skeleton'
 import CategoryBars from '@/components/CategoryBars.vue'
 import MoneyText from '@/components/MoneyText.vue'
+import { householdApi } from '@/api/household'
 import { reportsApi } from '@/api/money'
 import type { Report, ReportScope } from '@/api/types'
 import { useToday } from '@/composables/useToday'
@@ -22,7 +23,21 @@ const prefs = usePreferencesStore()
 const today = useToday()
 
 /** "All time" has no dates, and a report needs both. */
-const periods = PERIODS.filter((p) => p.value !== 'all')
+const periods = computed(() => {
+  const list = PERIODS.filter((p) => p.value !== 'all')
+  // AD and BS months have their own choices; only a salary-day budget month needs one of its own.
+  if (startDay.value) list.splice(3, 0, { label: 'This budget month', value: 'budgetMonth' })
+  return list
+})
+const startDay = ref<number | null>(null)
+onMounted(async () => {
+  try {
+    const s = await householdApi.settings()
+    if (s.budgetMonthMode === 'FromDay') startDay.value = s.budgetMonthStartDay
+  } catch {
+    // The other periods still work; the report itself says when the server can't be reached.
+  }
+})
 const SCOPES: { label: string; value: ReportScope }[] = [
   { label: 'Household', value: 'Household' },
   { label: 'Just me', value: 'Me' },
@@ -39,7 +54,7 @@ const loading = ref(false)
 const error = ref('')
 
 const range = computed(() => {
-  if (period.value !== 'custom') return periodRange(period.value, today.value)
+  if (period.value !== 'custom') return periodRange(period.value, today.value, startDay.value ?? 1)
   const [from, to] = custom.value ?? []
   return from && to ? { from: toYmd(from), to: toYmd(to) } : {}
 })
@@ -53,7 +68,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const previous = previousRange(period.value, today.value)
+    const previous = previousRange(period.value, today.value, startDay.value ?? 1)
     // Net worth at each month end; the running month is taken as of today.
     const ends = months.value.map((m) => (m.to > toYmd(today.value) ? toYmd(today.value) : m.to))
     const [now, prior, twelve, points] = await Promise.all([

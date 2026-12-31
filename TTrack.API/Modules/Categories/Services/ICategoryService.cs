@@ -13,6 +13,9 @@ public interface ICategoryService
     /// <summary>Renames a category, or moves it under another top-level one.</summary>
     Task<CategoryDto> UpdateAsync(int id, UpdateCategoryRequest request, CancellationToken ct);
 
+    /// <summary>Swaps it with the neighbour above or below, among categories of the same parent.</summary>
+    Task MoveAsync(int id, bool up, CancellationToken ct);
+
     /// <summary>Hides it, with its subcategories, from pick lists. Past entries keep it.</summary>
     Task ArchiveAsync(int id, CancellationToken ct);
 

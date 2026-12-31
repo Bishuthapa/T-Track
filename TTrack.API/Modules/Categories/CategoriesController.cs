@@ -20,6 +20,20 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
     [HttpPut("{id:int}")]
     public Task<CategoryDto> Update(int id, UpdateCategoryRequest request, CancellationToken ct) => categories.UpdateAsync(id, request, ct);
 
+    [HttpPost("{id:int}/move-up")]
+    public async Task<IActionResult> MoveUp(int id, CancellationToken ct)
+    {
+        await categories.MoveAsync(id, up: true, ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/move-down")]
+    public async Task<IActionResult> MoveDown(int id, CancellationToken ct)
+    {
+        await categories.MoveAsync(id, up: false, ct);
+        return NoContent();
+    }
+
     [HttpPost("{id:int}/archive")]
     public async Task<IActionResult> Archive(int id, CancellationToken ct)
     {

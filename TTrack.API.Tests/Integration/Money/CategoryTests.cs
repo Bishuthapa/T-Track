@@ -71,6 +71,37 @@ public sealed class CategoryTests(ApiFixture fx) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Colour_and_icon_are_kept_and_only_safe_shapes_are_accepted()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var pets = await me.PostOkAsync<CategoryDto>(Url, new CreateCategoryRequest("Pets", CategoryKind.Expense, Color: "#3b82f6", Icon: "pi-heart"));
+        (await ListAsync(me)).Single(c => c.Id == pets.Id).Should().Match<CategoryDto>(c => c.Color == "#3b82f6" && c.Icon == "pi-heart");
+
+        await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Color: "red;x"), Family.Json)).ShouldFailOnAsync("color");
+        await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Color: "#3b82f6\n"), Family.Json)).ShouldFailOnAsync("color");
+        await (await me.Client.PutAsJsonAsync($"{Url}/{pets.Id}", new UpdateCategoryRequest("Pets", Icon: "pi-x y"), Family.Json)).ShouldFailOnAsync("icon");
+    }
+
+    [Fact]
+    public async Task Moving_up_and_down_skips_archived_neighbours_and_stops_at_the_ends()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var top = (await AddAsync(me, "Pets")).Id;
+        var a = (await AddAsync(me, "A", parent: top)).Id;
+        var b = (await AddAsync(me, "B", parent: top)).Id;
+        var c = (await AddAsync(me, "C", parent: top)).Id;
+        (await PostAsync(me, $"{b}/archive")).EnsureSuccessStatusCode();
+        async Task<List<int>> OrderAsync() => (await ListAsync(me)).Where(x => x.ParentId == top).Select(x => x.Id).ToList();
+
+        (await PostAsync(me, $"{c}/move-up")).EnsureSuccessStatusCode();
+        (await OrderAsync()).Should().Equal(c, b, a);
+        (await PostAsync(me, $"{c}/move-up")).EnsureSuccessStatusCode(); // already first
+        (await OrderAsync()).Should().Equal(c, b, a);
+        (await PostAsync(me, $"{c}/move-down")).EnsureSuccessStatusCode();
+        (await OrderAsync()).Should().Equal(a, b, c);
+    }
+
+    [Fact]
     public async Task The_fee_category_can_be_renamed_but_not_archived_or_merged_away()
     {
         var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");

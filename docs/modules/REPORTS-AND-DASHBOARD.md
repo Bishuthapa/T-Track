@@ -1,13 +1,13 @@
 # Reports & Dashboard
 
-**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Added the same day: spending by tag and by member and top payees (same call), `GET /reports/net-worth?date=…` for the 12-month trend, and a date-range statement on the account page. The dashboard now has the saved figure, the doughnut (top 5 and everything else), daily spending against last month, and account balances. Still to do: the net worth change against last month, the 10 latest entries (it shows 8), and budget month as a period.
+**Status:** first part built (Phase 2, 2026-12-30): `GET /reports?from=&to=&scope=` returns totals by category and by day in the home currency; the Reports page shows the month summary, category breakdown with change, and 12 months; the dashboard shows the top 5 expense categories. Read through `money.VisibleLedger`. Added the same day: spending by tag and by member and top payees (same call), `GET /reports/net-worth?date=…` for the 12-month trend, and a date-range statement on the account page. The dashboard now has the saved figure, the doughnut (top 5 and everything else), daily spending against last month, and account balances. Finished 2026-12-30: the net worth change since last month (opening balances of accounts opened since are not counted as a gain), the 10 latest entries, and "This budget month" on the Reports page. That choice appears only when the household's budget month starts on a salary day: AD and BS months already have choices of their own. The app works out its dates, as it does for every other period (D2).
 
 ## Decisions (owner, pending)
 
 | # | Decision |
 |---|---|
 | D1 | All reports read through Dapper over `money.vLedger` / `money.vMonthlyCategory`. No report logic in EF. |
-| D2 | Every report takes a period: AD month, BS month, custom range, or "budget month" (per `HouseholdSettings.BudgetMonthMode`). The server turns it into an AD `[from, to]` range. |
+| D2 | Every report takes a period: AD month, BS month, custom range, or "budget month" (per `HouseholdSettings.BudgetMonthMode`). The app turns it into an AD `[from, to]` range and sends that (changed 2026-12-30: first written as the server's job). |
 | D3 | Transfers never count as income or expense. Adjustments are shown separately. |
 | D4 | Every chart has its numbers in text or a table beside it (accessibility + export). The dashboard's two charts are drawn as SVG by the app; chart.js is added only when a chart needs more than that (changed 2026-12-30). |
 | D5 | **Scope switch** on every report and the dashboard: **Household** (Shared accounts + my Private) or **Just me** (accounts I own). Default from `UserSettings.DefaultReportScope`. All queries go through `money.VisibleLedger` (CONVENTIONS Rule 2). |

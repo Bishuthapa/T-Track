@@ -14,7 +14,7 @@ export const accountsApi = {
   ledger: (id: number, page: number, pageSize: number, range?: { from: string; to: string }) =>
     api.get<LedgerPage>(`/accounts/${id}/ledger`, { params: { page, pageSize, ...range } }).then((r) => r.data),
   balance: (id: number, asOf: string) => api.get<{ balance: number }>(`/accounts/${id}/balance`, { params: { asOf } }).then((r) => r.data.balance),
-  netWorth: (scope: ReportScope) => api.get<NetWorth>('/accounts/net-worth', { params: { scope } }).then((r) => r.data),
+  netWorth: (scope: ReportScope, asOf?: string) => api.get<NetWorth>('/accounts/net-worth', { params: { scope, asOf } }).then((r) => r.data),
   create: (body: SaveAccount) => api.post<Account>('/accounts', body).then((r) => r.data),
   update: (id: number, body: SaveAccount) => api.put<Account>(`/accounts/${id}`, body).then((r) => r.data),
   archive: (id: number, adjustToZero: boolean) => api.post<Account>(`/accounts/${id}/archive`, { adjustToZero }).then((r) => r.data),
@@ -24,8 +24,9 @@ export const accountsApi = {
 
 export const categoriesApi = {
   list: () => api.get<Category[]>('/categories').then((r) => r.data),
-  create: (body: { name: string; kind: CategoryKind; parentId: number | null }) => api.post<Category>('/categories', body).then((r) => r.data),
-  update: (id: number, body: { name: string; parentId: number | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  create: (body: { name: string; kind: CategoryKind; parentId: number | null; color: string | null; icon: string | null }) => api.post<Category>('/categories', body).then((r) => r.data),
+  update: (id: number, body: { name: string; parentId: number | null; color: string | null; icon: string | null }) => api.put<Category>(`/categories/${id}`, body).then((r) => r.data),
+  move: (id: number, direction: 'up' | 'down') => api.post(`/categories/${id}/move-${direction}`),
   archive: (id: number) => api.post(`/categories/${id}/archive`),
   unarchive: (id: number) => api.post(`/categories/${id}/unarchive`),
   merge: (id: number, targetId: number) => api.post(`/categories/${id}/merge-into/${targetId}`),
@@ -40,6 +41,8 @@ export const reportsApi = {
 
 export const tagsApi = {
   list: () => api.get<string[]>('/tags').then((r) => r.data),
+  rename: (name: string, newName: string) => api.put('/tags', { name, newName }),
+  remove: (name: string) => api.delete('/tags', { params: { name } }),
 }
 
 export const entriesApi = {

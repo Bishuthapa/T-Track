@@ -176,6 +176,20 @@ public sealed class LedgerTests(ApiFixture fx) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Net_worth_on_a_date_says_what_accounts_opened_later_brought_with_them()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        await me.AddAccountAsync("Bank", 10_000);
+        await me.PostOkAsync<AccountDto>("/api/v1/accounts", NewAccount("New wallet", 2_000, from: Today));
+        var yesterday = Today.AddDays(-1);
+
+        var before = await me.GetOkAsync<NetWorthDto>($"/api/v1/accounts/net-worth?asOf={yesterday:yyyy-MM-dd}");
+
+        (before.Total, before.OpenedSince).Should().Be((10_000m, 2_000m));
+        (await me.NetWorthAsync()).OpenedSince.Should().Be(0);
+    }
+
+    [Fact]
     public async Task A_transfer_between_currencies_uses_both_amounts()
     {
         var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");

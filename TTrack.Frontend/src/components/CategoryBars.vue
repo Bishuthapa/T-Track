@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CategoryMark from './CategoryMark.vue'
 import MoneyText from './MoneyText.vue'
 import type { CategorySlice } from '@/utils/reports'
 
@@ -25,7 +26,7 @@ function change(now: number, before: number | undefined): string {
   <ul class="bars">
     <li v-for="s in slices" :key="s.id">
       <div class="row">
-        <span class="name">{{ s.name }}</span>
+        <span class="name"><CategoryMark :color="s.color" :icon="s.icon" /> {{ s.name }}</span>
         <span class="muted">{{ share(s.total, total) }}%</span>
         <span v-if="previous" class="muted change" title="Compared with the month before">{{ change(s.total, previous.get(s.id)) }}</span>
         <MoneyText :amount="s.total" :currency="currency" />
