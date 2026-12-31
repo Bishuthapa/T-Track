@@ -16,6 +16,7 @@ import { useMoneyStore } from '@/stores/money'
 import { usePreferencesStore } from '@/stores/preferences'
 import { fromYmd, toYmd } from '@/utils/dates'
 import { parseError } from '@/utils/problem'
+import { addMoney } from '@/utils/reports'
 import type { Budget, BudgetScope } from '@/api/types'
 
 const money = useMoneyStore()
@@ -134,7 +135,7 @@ const planned = computed(() => !!budget.value && (budget.value.cap !== null || b
                 ({{ l.carried > 0 ? 'includes' : 'less' }} <MoneyText :amount="Math.abs(l.carried)" :currency="budget.currency" /> from before)
               </span>
             </div>
-            <BudgetBar :spent="l.spent" :limit="l.limit + l.carried" :left="l.left" :currency="budget.currency" />
+            <BudgetBar :spent="l.spent" :limit="addMoney([l.limit, l.carried])" :left="l.left" :currency="budget.currency" />
           </li>
         </ul>
       </template>
