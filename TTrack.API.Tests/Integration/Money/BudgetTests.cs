@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using TTrack.API.Modules.Budgets.Dtos;
+using TTrack.API.Modules.Categories.Dtos;
 using TTrack.API.Modules.Reports.Dtos;
 using TTrack.API.Modules.Transactions.Entities;
 using TTrack.API.Platform.Data;
@@ -180,6 +181,27 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
     {
         var settings = new HouseholdSettingsDto("NPR", "Asia/Kathmandu", mode, startDay, true);
         (await s.Client.PutAsJsonAsync("/api/v1/household/settings", settings, Family.Json)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Copying_and_merging_never_list_a_category_beside_its_parent()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var food = await me.CategoryAsync("Food");
+        var groceries = await me.CategoryAsync("Groceries");
+        var fuel = await me.CategoryAsync("Fuel");
+        var rent = await me.CategoryAsync("Rent");
+        await SaveAsync(me, Jan, Plan(new SaveBudgetLine(food, 100), new SaveBudgetLine(rent, 40), new SaveBudgetLine(fuel, 7)));
+
+        // Rent moves under Food: January now lists both, and the copy puts them together.
+        (await me.Client.PutAsJsonAsync($"/api/v1/categories/{rent}", new UpdateCategoryRequest("Rent", food), Family.Json))
+            .EnsureSuccessStatusCode();
+        var copy = await me.PostOkAsync<BudgetDto>(Url(Feb, rest: "/copy-from-previous"), new { });
+        copy.Lines.Select(l => (l.CategoryId, l.Limit)).Should().BeEquivalentTo([(food, 140m), (fuel, 7m)]);
+
+        // Merging Fuel into a subcategory of Food does the same to a budget that already has Food.
+        (await me.Client.PostAsync($"/api/v1/categories/{fuel}/merge-into/{groceries}", null)).EnsureSuccessStatusCode();
+        (await GetAsync(me, Feb)).Lines.Select(l => (l.CategoryId, l.Limit)).Should().Equal((food, 147m));
     }
 
     [Fact]

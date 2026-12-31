@@ -132,6 +132,8 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
         var budgets = await db.Budgets.IgnoreQueryFilters().Include(b => b.Lines)
             .Where(b => b.HouseholdId == householdId && !b.IsDeleted && b.Lines.Any(l => moving.Contains(l.CategoryId)))
             .ToListAsync(ct);
+        var parentOf = await db.Categories.IgnoreQueryFilters().Where(c => c.HouseholdId == householdId)
+            .ToDictionaryAsync(c => c.Id, c => c.ParentId, ct);
         foreach (var budget in budgets)
         {
             var old = budget.Lines.Where(l => moving.Contains(l.CategoryId)).ToList();
@@ -140,6 +142,7 @@ public sealed class CategoryService(AppDbContext db, ICurrentMember current, ICl
                 budget.Lines.Add(into = new BudgetLine { CategoryId = targetId, Rollover = old.Any(l => l.Rollover) });
             into.Limit += old.Sum(l => l.Limit);
             old.ForEach(l => budget.Lines.Remove(l));
+            BudgetLine.FoldIntoParents(budget.Lines, parentOf);
         }
         source.IsArchived = true;
         await db.SaveChangesAsync(ct);

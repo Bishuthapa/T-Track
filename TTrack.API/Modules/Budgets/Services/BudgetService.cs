@@ -87,9 +87,11 @@ public sealed class BudgetService(AppDbContext db, ICurrentMember current, IHous
         var source = await FindAsync(calendar.Before(period), scope, ct);
         if (IsEmpty(source)) throw new NotFoundException("Last month has no budget to copy.");
 
-        var usable = (await db.Categories.Where(c => !c.IsArchived).Select(c => c.Id).ToListAsync(ct)).ToHashSet();
-        var lines = source!.Lines.Where(l => usable.Contains(l.CategoryId))
-            .Select(l => new BudgetLine { CategoryId = l.CategoryId, Limit = l.Limit, Rollover = l.Rollover });
+        var usable = await db.Categories.Where(c => !c.IsArchived).ToDictionaryAsync(c => c.Id, c => c.ParentId, ct);
+        var lines = source!.Lines.Where(l => usable.ContainsKey(l.CategoryId))
+            .Select(l => new BudgetLine { CategoryId = l.CategoryId, Limit = l.Limit, Rollover = l.Rollover })
+            .ToList();
+        BudgetLine.FoldIntoParents(lines, usable); // a category may have moved under another since
         await StoreAsync(budget, period, scope, source.Cap, lines, ct);
         return await GetAsync(date, scope, ct);
     }

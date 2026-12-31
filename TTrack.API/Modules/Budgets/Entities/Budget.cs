@@ -29,4 +29,16 @@ public class BudgetLine
 
     /// <summary>What was left over (or overspent) last month is added to this month's limit (D4).</summary>
     public bool Rollover { get; set; }
+
+    /// <summary>D2: a parent's line covers its subcategories, so a child's limit listed beside it moves into it.</summary>
+    public static void FoldIntoParents(List<BudgetLine> lines, IReadOnlyDictionary<int, int?> parentOf)
+    {
+        foreach (var child in lines.ToList())
+        {
+            var parent = lines.FirstOrDefault(l => l.CategoryId == parentOf.GetValueOrDefault(child.CategoryId));
+            if (parent is null) continue;
+            parent.Limit += child.Limit;
+            lines.Remove(child);
+        }
+    }
 }
