@@ -10,8 +10,13 @@ public readonly record struct BudgetPeriod(DateOnly From, DateOnly To)
     /// <summary>The budget month <paramref name="date"/> falls in, by the household's setting.</summary>
     public static BudgetPeriod Containing(DateOnly date, BudgetMonthMode mode, int? startDay)
     {
-        // Far enough from the ends of the calendar that the month before and after always exist.
         if (date.Year is < 2000 or > 2090) throw new AppValidationException("date", "Pick a date between 2000 and 2090.");
+        return Around(date, mode, startDay);
+    }
+
+    /// <summary>No range check: the month before the first accepted one must still be found.</summary>
+    private static BudgetPeriod Around(DateOnly date, BudgetMonthMode mode, int? startDay)
+    {
         if (mode == BudgetMonthMode.BsMonth)
         {
             if (!BikramSambat.CanConvert(date)) throw new AppValidationException("date", "That date is outside the BS calendar.");
@@ -25,5 +30,5 @@ public readonly record struct BudgetPeriod(DateOnly From, DateOnly To)
         return new(from, from.AddMonths(1).AddDays(-1));
     }
 
-    public BudgetPeriod Previous(BudgetMonthMode mode, int? startDay) => Containing(From.AddDays(-1), mode, startDay);
+    public BudgetPeriod Previous(BudgetMonthMode mode, int? startDay) => Around(From.AddDays(-1), mode, startDay);
 }

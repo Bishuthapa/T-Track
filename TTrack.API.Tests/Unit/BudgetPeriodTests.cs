@@ -24,6 +24,10 @@ public sealed class BudgetPeriodTests
     }
 
     [Fact]
+    public void The_first_accepted_month_still_has_one_before_it() =>
+        Of("2000-01-15").Previous(BudgetMonthMode.AdMonth, null).Should().Be(Period("1999-12-01", "1999-12-31"));
+
+    [Fact]
     public void A_BS_month_is_the_whole_Nepali_month_and_the_one_before_ends_the_day_before()
     {
         var period = Of("2026-12-31", BudgetMonthMode.BsMonth);
