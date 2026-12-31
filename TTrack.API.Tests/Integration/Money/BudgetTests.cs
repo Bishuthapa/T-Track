@@ -205,6 +205,20 @@ public sealed class BudgetTests(ApiFixture fx) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_copy_with_nothing_left_to_copy_says_so()
+    {
+        var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");
+        var fuel = await me.CategoryAsync("Fuel");
+        await SaveAsync(me, Jan, Plan(new SaveBudgetLine(fuel, 100)));
+        (await me.Client.PostAsync($"/api/v1/categories/{fuel}/archive", null)).EnsureSuccessStatusCode();
+
+        var copy = await me.Client.PostAsync(Url(Feb, rest: "/copy-from-previous"), null);
+
+        copy.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await GetAsync(me, Feb)).Exists.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_salary_day_household_budgets_from_that_day()
     {
         var me = await Family.RegisterAsync(fx.Factory, "me@example.com", "Me");

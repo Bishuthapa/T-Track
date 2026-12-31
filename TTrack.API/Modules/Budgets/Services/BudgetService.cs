@@ -92,6 +92,8 @@ public sealed class BudgetService(AppDbContext db, ICurrentMember current, IHous
             .Select(l => new BudgetLine { CategoryId = l.CategoryId, Limit = l.Limit, Rollover = l.Rollover })
             .ToList();
         BudgetLine.FoldIntoParents(lines, usable); // a category may have moved under another since
+        if (source.Cap is null && lines.Count == 0)
+            throw new ConflictException("Nothing to copy: every category in last month's budget is archived.");
         await StoreAsync(budget, period, scope, source.Cap, lines, ct);
         return await GetAsync(date, scope, ct);
     }
