@@ -1,5 +1,7 @@
 # T-Track Module Status
 
+**Last updated:** 2027-01-01 (1) — **Round 4: feature/integration promoted to develop with a FULL review and 12 fixes (Budgets, Dashboard, Categories, UI):** you can set monthly limits for the household or for yourself, carry what is left into the next month, copy last month, and see what is left on the dashboard (PRs #31, #32). Not on `staging` or `main` yet.
+
 **Last updated:** 2026-12-31 (2) — **Review of budgets before merging: 12 findings, all fixed (Budgets, Dashboard, UI).** Most important: editing or copying during a reload can no longer change the wrong budget, and a budget stays in its month after the budget month setting changes. 148 backend + 64 frontend tests.
 
 **Last updated:** 2026-12-31 (1) — **Phase 3, budgets, on `feature/budgets` (Budgets, Dashboard, Categories).** Monthly limits per category for the household or for yourself, an optional cap on the month, carry-over, copy from last month, and what is left on the dashboard (migration `BudgetsAdd`). 143 backend + 64 frontend tests. Not reviewed yet.
