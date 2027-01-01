@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TTrack.API.Modules.Accounts.Entities;
+using TTrack.API.Modules.Budgets.Entities;
 using TTrack.API.Modules.Categories.Entities;
 using TTrack.API.Modules.Transactions.Entities;
 using TTrack.API.Platform.Auth;
@@ -57,6 +58,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<TransactionTag> TransactionTags => Set<TransactionTag>();
+    public DbSet<Budget> Budgets => Set<Budget>();
 
     /// <summary>
     /// For names people type. Linguistic collations call many symbols equal (two emoji, ✅ and ❌), so these columns
@@ -161,6 +163,23 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.Icon).HasMaxLength(30);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.HouseholdId, x.Kind, x.ParentId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        b.Entity<Budget>(e =>
+        {
+            e.ToTable("Budget", "money");
+            // One household budget a month, and one personal budget a month per person.
+            e.HasIndex(x => new { x.HouseholdId, x.PeriodStart }, "UX_Budget_Household").IsUnique()
+                .HasFilter("[Visibility] = 0 AND [IsDeleted] = 0");
+            e.HasIndex(x => new { x.HouseholdId, x.OwnerUserId, x.PeriodStart }, "UX_Budget_Personal").IsUnique()
+                .HasFilter("[Visibility] = 1 AND [IsDeleted] = 0");
+            e.OwnsMany(x => x.Lines, l =>
+            {
+                l.ToTable("BudgetLine", "money");
+                l.WithOwner().HasForeignKey(x => x.BudgetId);
+                l.HasKey(x => new { x.BudgetId, x.CategoryId });
+                l.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            });
         });
 
         b.Entity<TransactionTag>(e =>
