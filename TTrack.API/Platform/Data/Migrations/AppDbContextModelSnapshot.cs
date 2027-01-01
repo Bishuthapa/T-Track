@@ -230,6 +230,61 @@ namespace TTrack.API.Platform.Data.Migrations
                     b.ToTable("Account", "money");
                 });
 
+            modelBuilder.Entity("TTrack.API.Modules.Budgets.Entities.Budget", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("Cap")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("HouseholdId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Visibility")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex(new[] { "HouseholdId", "PeriodStart" }, "UX_Budget_Household")
+                        .IsUnique()
+                        .HasFilter("[Visibility] = 0 AND [IsDeleted] = 0");
+
+                    b.HasIndex(new[] { "HouseholdId", "OwnerUserId", "PeriodStart" }, "UX_Budget_Personal")
+                        .IsUnique()
+                        .HasFilter("[Visibility] = 1 AND [IsDeleted] = 0");
+
+                    b.ToTable("Budget", "money");
+                });
+
             modelBuilder.Entity("TTrack.API.Modules.Categories.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -787,6 +842,48 @@ namespace TTrack.API.Platform.Data.Migrations
                         .HasForeignKey("HouseholdId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TTrack.API.Modules.Budgets.Entities.Budget", b =>
+                {
+                    b.HasOne("TTrack.API.Platform.Household.Entities.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("TTrack.API.Modules.Budgets.Entities.BudgetLine", "Lines", b1 =>
+                        {
+                            b1.Property<int>("BudgetId")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("CategoryId")
+                                .HasColumnType("int");
+
+                            b1.Property<decimal>("Limit")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<bool>("Rollover")
+                                .HasColumnType("bit");
+
+                            b1.HasKey("BudgetId", "CategoryId");
+
+                            b1.HasIndex("CategoryId");
+
+                            b1.ToTable("BudgetLine", "money");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BudgetId");
+
+                            b1.HasOne("TTrack.API.Modules.Categories.Entities.Category", null)
+                                .WithMany()
+                                .HasForeignKey("CategoryId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("TTrack.API.Modules.Categories.Entities.Category", b =>

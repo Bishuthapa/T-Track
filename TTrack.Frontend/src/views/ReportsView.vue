@@ -92,6 +92,13 @@ async function load() {
 }
 watch([range, scope, months, () => money.revision], load, { immediate: true })
 
+/** This page needs both its own figures and the shared category list. */
+const problem = computed(() => error.value || (money.loaded ? '' : money.loadError))
+function retry() {
+  if (!money.loaded) void money.load()
+  void load()
+}
+
 const spent = computed(() => rollUp(report.value?.expenseByCategory ?? [], money.categories))
 const earned = computed(() => rollUp(report.value?.incomeByCategory ?? [], money.categories))
 const spentBefore = computed(() => before.value && new Map(rollUp(before.value.expenseByCategory, money.categories).map((s) => [s.id, s.total])))
@@ -116,7 +123,7 @@ const tallest = computed(() => Math.max(1, ...flow.value.flatMap((m) => [m.incom
     </div>
 
     <p v-if="unpicked" class="muted">Pick both dates to see the report.</p>
-    <Message v-else-if="error" severity="error">{{ error }} <Button label="Retry" text size="small" @click="load" /></Message>
+    <Message v-else-if="problem" severity="error">{{ problem }} <Button label="Retry" text size="small" @click="retry" /></Message>
     <Skeleton v-else-if="!report || !year || !money.loaded" height="12rem" />
     <div v-else :class="{ stale: loading }">
       <div class="totals">
