@@ -1,5 +1,11 @@
 # T-Track Module Status
 
+**Last updated:** 2027-01-01 (1) — **Round 4: feature/integration promoted to develop with a FULL review and 12 fixes (Budgets, Dashboard, Categories, UI):** you can set monthly limits for the household or for yourself, carry what is left into the next month, copy last month, and see what is left on the dashboard (PRs #31, #32). Not on `staging` or `main` yet.
+
+**Last updated:** 2026-12-31 (2) — **Review of budgets before merging: 12 findings, all fixed (Budgets, Dashboard, UI).** Most important: editing or copying during a reload can no longer change the wrong budget, and a budget stays in its month after the budget month setting changes. 148 backend + 64 frontend tests.
+
+**Last updated:** 2026-12-31 (1) — **Phase 3, budgets, on `feature/budgets` (Budgets, Dashboard, Categories).** Monthly limits per category for the household or for yourself, an optional cap on the month, carry-over, copy from last month, and what is left on the dashboard (migration `BudgetsAdd`). 143 backend + 64 frontend tests. Not reviewed yet.
+
 **Last updated:** 2026-12-30 (19) — **Review before promoting to develop: 13 findings, all fixed (Mobile, Dashboard, Categories, Transactions).** Most important, all in the phone app: a slow refresh can no longer show old or signed-out balances; signing out stays signed out; Back no longer closes an entry that is still saving. On the web, adding an account is no longer counted as a gain since last month. 132 backend + 62 frontend + 15 mobile tests.
 
 **Last updated:** 2026-12-30 (18) — **The rest of Phase 2, on `feature/phase2-leftovers` (Categories, Transactions, Reports, Dashboard).** Categories can be given a colour and icon and put in order (migration `CategoryColorAndIcon`); tags can be renamed or deleted under Settings; Reports can show a budget month that starts on a salary day; the dashboard shows the 10 latest entries and the change in net worth since last month. 131 backend + 62 frontend tests.
@@ -51,7 +57,7 @@
 | Transactions | 1 | ✅ | ✅ | ✅ | ✅ | Built (not live) |
 | Categories | 2 | ✅ draft | ✅ with tags, colour, icon and order | ✅ | ✅ | Built |
 | Reports & Dashboard | 2 | ✅ draft | categories, tags, payees, members, net worth | Reports page and dashboard | ✅ | Built |
-| Budgets | 3 | ✅ draft | — | — | — | Planned |
+| Budgets | 3 | ✅ | household and personal, cap, carry-over, copy | Budgets page and dashboard | ✅ | Built (not live) |
 | Recurring | 4 | ✅ draft | — | — | — | Planned |
 | Loans | 5 | ✅ draft | — | — | — | Planned |
 | Goals | 5 | ✅ draft | — | — | — | Planned |

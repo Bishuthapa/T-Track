@@ -14,6 +14,8 @@ using Scalar.AspNetCore;
 using Serilog;
 using TTrack.API.Modules.Accounts.Queries;
 using TTrack.API.Modules.Accounts.Services;
+using TTrack.API.Modules.Budgets.Queries;
+using TTrack.API.Modules.Budgets.Services;
 using TTrack.API.Modules.Categories.Services;
 using TTrack.API.Modules.Reports.Queries;
 using TTrack.API.Modules.Transactions.Services;
@@ -142,6 +144,8 @@ builder.Services.AddScoped<ITransactionMapper, TransactionMapper>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<IReportQueries, ReportQueries>();
+builder.Services.AddScoped<IBudgetQueries, BudgetQueries>();
+builder.Services.AddScoped<IBudgetService, BudgetService>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 // ---- HTTP -------------------------------------------------------------------------------------------------

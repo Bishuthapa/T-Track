@@ -1,8 +1,8 @@
 # Budgets
 
-**Status:** design draft 2026-11-25. Phase 3.
+**Status:** built (Phase 3, 2026-12-31): household and personal budgets, category limits, overall cap, carry-over, copy from last month, the Budgets page and the dashboard card. Reviewed 2026-12-31; all 12 findings fixed. D2–D5 were built as drafted; the owner has not confirmed them separately.
 
-## Decisions (owner, pending)
+## Decisions
 
 | # | Decision |
 |---|---|
@@ -12,9 +12,13 @@
 | D3 | Optional overall cap. |
 | D4 | Rollover opt-in per line: unspent (or overspent) carries into next month's limit. |
 | D5 | "Copy from last month" creates next month's budget; no auto-create. |
+| D6 | (2026-12-31) Only expenses in the home currency count, fees included; transfers and balance corrections don't. |
+| D7 | (2026-12-31) Carry-over is opted into on the month that receives it, and follows earlier months for as long as their lines carry too, at most 24. |
+| D8 | (2026-12-31) Merging categories moves their limits to the one kept, adding them where both had one. An expense is never counted on two lines: its own category's line wins over the parent's. |
+| D9 | (2026-12-31) A budget is found by any day in its month, so changing the budget month setting does not hide what was planned. |
 
 ## API (`/api/v1/budgets`)
-`GET /budgets/{periodStart}` (with spent/left per line) · `PUT /budgets/{periodStart}` (upsert lines) · `POST /budgets/{periodStart}/copy-from-previous`.
+`GET /budgets/{date}?scope=Household|Personal` (the month containing `date`, with spent and left per line, and unbudgeted spending) · `PUT /budgets/{date}?scope=` (replace cap and lines) · `POST /budgets/{date}/copy-from-previous?scope=`.
 
 ## Screens
 Budget page: month switcher, overall bar, one row per line (spent / limit / left, bar turns amber at 80%, red at 100%), unbudgeted spending list ("spent on categories without a budget").
